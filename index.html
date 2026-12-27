@@ -165,6 +165,7 @@ function start(){
  if(G.world===5){G.banner='WORLD 5: THE DARK HIVE. Destroy the nests';G.banT=5}
  if(G.world===6){G.banner='WORLD 6: THE FORTRESS. Step on a switch to open the gates';G.banT=5;G.p.x=G.p.y=FC/2}
  if(G.world===7){G.banner='WORLD 7: THE FROZEN WASTES. You slide, and thin ice breaks';G.hue=205;G.banT=5}
+ if(G.world===8){G.banner='WORLD 8: THE GROWING SEA. You grow with every level';G.hue=330;G.banT=5}
  S.runs++;save();mode='play';ui.hidden=true;pbtn.hidden=false;keys={};joy=null;
 }
 const hero=()=>HEROES.find(a=>a.id===G.hero);
@@ -390,7 +391,7 @@ const TYPES={
  kin:{hp:28,sp:60,r:12,dm:9,xp:4},grudge:{hp:110,sp:48,r:14,dm:11,xp:18},
  reproducer:{hp:42,sp:46,r:15,dm:9,xp:3},
  omega:{hp:1100,sp:52,r:30,dm:13,xp:200},
- larva:{hp:6,sp:88,r:7,dm:5,xp:1},lurker:{hp:30,sp:74,r:13,dm:14,xp:5},nest:{hp:120,sp:0,r:24,dm:8,xp:14},queen:{hp:900,sp:44,r:44,dm:15,xp:160},turret:{hp:90,sp:0,r:17,dm:8,xp:8},warlord:{hp:1000,sp:50,r:42,dm:17,xp:160},frostling:{hp:14,sp:96,r:10,dm:7,xp:2},yeti:{hp:80,sp:40,r:22,dm:13,xp:8},winterking:{hp:950,sp:40,r:46,dm:15,xp:160},
+ larva:{hp:6,sp:88,r:7,dm:5,xp:1},lurker:{hp:30,sp:74,r:13,dm:14,xp:5},nest:{hp:120,sp:0,r:24,dm:8,xp:14},queen:{hp:900,sp:44,r:44,dm:15,xp:160},turret:{hp:90,sp:0,r:17,dm:8,xp:8},warlord:{hp:1000,sp:50,r:42,dm:17,xp:160},frostling:{hp:14,sp:96,r:10,dm:7,xp:2},complex:{hp:1000000,sp:52,r:105,dm:22,xp:900},blobling:{hp:260,sp:84,r:17,dm:11,xp:12},yeti:{hp:80,sp:40,r:22,dm:13,xp:8},winterking:{hp:950,sp:40,r:46,dm:15,xp:160},
  shield:{hp:34,sp:46,r:15,dm:12,xp:4},bomber:{hp:16,sp:100,r:12,dm:0,xp:3},
  cube:{hp:26,sp:56,r:15,dm:11,xp:2,s:4},sphere:{hp:12,sp:105,r:11,dm:7,xp:1,s:4},pyramid:{hp:24,sp:55,r:15,dm:14,xp:3,s:3},octa:{hp:22,sp:50,r:14,dm:8,xp:3,s:4},
  boss:{hp:450,sp:44,r:46,dm:26,xp:40,s:7}};
@@ -399,7 +400,7 @@ const late=()=>Math.max(0,G.t/60-LATE.from);
 const LATE={from:5,hp:.18,dmg:.1};
 const cellGen=()=>Math.min(5,1+((G.cellDead||0)/30|0));
 // these two arrive after a lot of time played across all runs
-const BIG={lord:['The Lord','#ff4a50'],gambit:['The Gambit','#b98bff'],devourer:['The Devourer','#ff7a1a'],eternal:['The Eternal','#ffe66d'],reaper:['The Reaper','#c04bff'],omega:['The Omega','#e8fdff'],queen:['The Hive Queen','#d9428f'],warlord:['The Warlord','#ff6b57'],winterking:['The Winter King','#8fd0ff']};
+const BIG={lord:['The Lord','#ff4a50'],gambit:['The Gambit','#b98bff'],devourer:['The Devourer','#ff7a1a'],eternal:['The Eternal','#ffe66d'],reaper:['The Reaper','#c04bff'],omega:['The Omega','#e8fdff'],queen:['The Hive Queen','#d9428f'],warlord:['The Warlord','#ff6b57'],complex:['The Complex','#ff6fae'],winterking:['The Winter King','#8fd0ff']};
 const LONG=[{type:'devourer',need:3600,at:180,seen:'devSeen',say:'ONE HOUR OF PLAY. THE DEVOURER HAS FOUND YOU'},{type:'eternal',need:86400,at:360,seen:'eterSeen',say:'ONE DAY OF PLAY. THE ETERNAL AWAKENS'}];
 function longArrivals(dt){
  S.played=(S.played||0)+dt;G.saveT=(G.saveT||0)+dt;if(G.saveT>10){G.saveT=0;save()}
@@ -625,6 +626,8 @@ function spawn(type,at,elite){
  const f={id:G.nid++,type,elite:!!elite,x:at?at.x+R(20,-20):G.p.x+Math.cos(a)*d,y:at?at.y+R(20,-20):G.p.y+Math.sin(a)*d,
   hp:b.hp*scale,r:b.r*(rule().size||1)*(elite?1.5:1),flash:0,cd:R(3,1),kx:0,ky:0,hit:0,vx:0,vy:0,dash:0,n:1,gold:type!=='boss'&&G.t>20&&Math.random()<.025};
  if(['devourer','eternal','crystal','reaper','omega','queen','warlord','winterking'].includes(type)){f.gold=false;f.elite=false;f.hp=b.hp*(1+Math.min(G.t/60,12)*.25)*(1+.08*(G.threat||0));f.r=b.r}
+ if(G.world===8&&type!=='complex'){const k=G.size||1;f.r*=1+(k-1)*.7;f.hp*=k}
+ if(type==='complex'){f.gold=false;f.elite=false;f.hp=b.hp;f.r=b.r;f.next=.9}
  if(f.gold)f.hp*=2;
  if(inMaze()&&type!=='boss'&&(type==='mole'||G.t>45&&Math.random()<.12)){f.armor=f.armorMax=f.hp*.8;
   if(!G.metArmor){G.metArmor=true;say('NEW TRAIT: ARMORED. Break the steel shell first',4)}}
@@ -641,14 +644,14 @@ function spawn(type,at,elite){
  else if(G.t>90&&(type==='kin'||NOIR.includes(type))&&Math.random()<.06){f.diamond=true;f.hard=5;f.gold=false;if(!G.metDiamond){G.metDiamond=true;say('DIAMOND: five hits to crack its shell. Rich reward inside',4)}}
  if(['cannon','bulwark','shrinker','grower'].includes(type)){f.armor=0;f.gold=false}
  if(type==='omega'){omegaTraits(f);f.elite=false;f.gold=false}
- f.max=f.hp;f.cap={boss:.09,lord:.06,gambit:.022,devourer:.02,eternal:.014,anti:.09,reaper:.016,copycat:.09,omega:.02,queen:.02,warlord:.02,winterking:.02}[type];if(G.foes.length<320||['boss','lord','gambit','titan','multi','devourer','eternal','crystal','anti','reaper','copycat','omega','queen','warlord','winterking','nest'].includes(type))G.foes.push(f);return f}
+ f.max=f.hp;f.cap={boss:.09,lord:.06,gambit:.022,devourer:.02,eternal:.014,anti:.09,reaper:.016,copycat:.09,omega:.02,queen:.02,warlord:.02,winterking:.02,complex:.006}[type];if(G.foes.length<320||['boss','lord','gambit','titan','multi','devourer','eternal','crystal','anti','reaper','copycat','omega','queen','warlord','winterking','nest','complex'].includes(type))G.foes.push(f);return f}
 function hurtFoe(f,d,kx=0,ky=0){
  if(f.hp<=0||f.ghost||f.rise>0)return;if(RULED[f.type]){f.flash=.04;return}if(f.shielded){f.flash=.04;return}
  if(f.type==='lamp'&&dist(G.p,f)>LIGHT){f.flash=.04;return}
  if(f.sleep){f.sleep=false;f.awake=0;f.cool=0}
  if(f.type==='reaper'&&f.spent>0)d*=2;if(f.shut>0)d*=.25;
  if(!f.cap&&f.type!=='lamp'&&f.type!=='crystal'&&lampOn(f))d*=.35;
- const crit=Math.random()<.08*P('crit');d*=dmgMul()*(crit?3:1)*(f.elite||f.type==='boss'||f.type==='lord'?1+.06*P('x_crit'):1);
+ const crit=Math.random()<.08*P('crit');d*=(G.size||1)*dmgMul()*(crit?3:1)*(f.elite||f.type==='boss'||f.type==='lord'?1+.06*P('x_crit'):1);
  if(f.type==='animation'&&f.form===1)d*=.5;
  if(f.cap){d=Math.min(d,f.budget??f.max*f.cap);f.budget=(f.budget??f.max*f.cap)-d;if(d<=0)return}
  if(f.type==='cannon')d=f.hp+1;
@@ -678,7 +681,7 @@ function kill(f){
  if(f.type==='bomber')blast(f,false);
  if(f.type==='thief')loot(f);
  if(f.type==='gambit')gambitFalls(f);
- if(f.type==='queen'||f.type==='warlord'||f.type==='winterking')worldBossFalls(f);
+ if(f.type==='queen'||f.type==='warlord'||f.type==='winterking'||f.type==='complex')worldBossFalls(f);
  if(f.type==='reaper'){G.shards+=250;G.bosses++;G.shake=.8;G.reaperAt=G.t+180;burst(f.x,f.y,'#c04bff',90);say('THE REAPER HAS FALLEN! +250 shards',5);snd('crash',1,.45)}
  if(f.type==='devourer'||f.type==='eternal'){const pay=f.type==='eternal'?500:100;for(const o of orbiters(f))o.hp=0;G.shards+=pay;G.bosses++;G.shake=.8;burst(f.x,f.y,BIG[f.type][1],90);G.gems.push({x:f.x-20,y:f.y,k:'chest'});say(`${BIG[f.type][0].toUpperCase()} HAS FALLEN! +${pay} shards`,5);snd('crash',1,.45)}
  if(f.type==='lord'){G.shards+=40;G.shake=.6;burst(f.x,f.y,'#ed1c24',60);say('THE LORD HAS FALLEN! +40 shards',3);snd('crash',.9,.5)}
@@ -874,6 +877,8 @@ const POWERS={
  warlord:['Warlord',(f,c,dt)=>{f.face=turnTo(f.face??c.a+Math.PI,c.a,.8*dt);f.wall=.1;if(om(f,'wl',dt,3))for(let i=-3;i<=3;i++)omShot(f,c.a+i*.18,210,7,10)}],
  frostling:['Frostling',(f,c)=>{c.sp*=1.3;if(c.d<f.r+14&&!(G.dashT>0))G.chill=1.5}],
  yeti:['Yeti',(f,c,dt)=>{if(om(f,'ye',dt,3.2))G.bad.push({x:f.x,y:f.y,vx:c.dx/c.d*170,vy:c.dy/c.d*170,r:13,dm:10,t:4,cold:1})}],
+ complex:['Complex gulp',(f,c,dt)=>{if(om(f,'cg',dt,6)){f.pullT=1.2;snd('creak',1,.4)}if(f.pullT>0){f.pullT-=dt;omPull(c,150*dt)}}],
+ blobling:['Blobling',(f,c,dt)=>{if(om(f,'bl',dt,5)&&G.foes.filter(o=>o.type==='blobling').length<8){const k=spawn('blobling',{x:f.x,y:f.y});k.gold=false}}],
  winterking:['Winter King',(f,c,dt)=>{if(!(f.frost>0)&&om(f,'wk',dt,6))f.frost=1;if(f.frost>0){f.frost+=260*dt;if(Math.abs(c.d-f.frost)<16&&!(G.dashT>0)){omHurt(14);G.chill=2}if(f.frost>520)f.frost=0}}],
  boss:['Boss burst',(f,c,dt)=>{if(om(f,'bs',dt,4)){omRing(f,18,165,8,11);snd('crash',.5,.7)}}]
 };
@@ -922,10 +927,12 @@ function fortWalls(px,py,forFoe){const out=[],ci=Math.floor(px/FC),cj=Math.floor
   if(fortEdge(i,j,1)){out.push([X-T/2,Y,T,side],[X-T/2,Y+FC-side,T,side]);if(shut)out.push([X-6,Y+side,12,GATE])}}
  return out}
 function fortPushFoe(f,r){for(const [a,b,w,h] of fortWalls(f.x,f.y,true)){const qx=Math.max(a,Math.min(f.x,a+w)),qy=Math.max(b,Math.min(f.y,b+h)),dx=f.x-qx,dy=f.y-qy,d=Math.hypot(dx,dy);if(d<r&&d>0){f.x+=dx/d*(r-d);f.y+=dy/d*(r-d)}}}
-const BOSSW={5:['queen','THE HIVE QUEEN WAKES',"Queen"],6:['warlord','THE WARLORD TAKES THE FORTRESS',"Warlord"],7:['winterking','THE WINTER KING ARRIVES',"Winter King"]};
+const BOSSW={5:['queen','THE HIVE QUEEN WAKES',"Queen"],6:['warlord','THE WARLORD TAKES THE FORTRESS',"Warlord"],7:['winterking','THE WINTER KING ARRIVES',"Winter King"],8:['complex','THE COMPLEX. Do not let it swallow you',"Complex"]};
 function worldBossFalls(f){G.won=true;G.bosses++;G.shards+=200;save();G.shake=.8;G.bad=[];G.wbAt=G.t+240;say(`WORLD ${G.world} CONQUERED! +200 shards. It will be back`,6);snd('crash',1,.4)}
-const worldPool={5:['grunt','grunt','runner','larva','larva','lurker','lurker','phantom','leech'],6:['grunt','grunt','grunt','runner','shield','tank','shooter','dasher'],7:['grunt','grunt','runner','frostling','frostling','frostling','yeti','tank']};
+const GROW=[['grunt','grunt','runner','cell','cell'],['grunt','runner','cell','tank','splitter','leech','phantom'],['tank','splitter','multi','titan','grower','shield','blobling'],['titan','multi','grower','blackhole','blobling','blobling','tank']];
+const worldPool={8:GROW[0],5:['grunt','grunt','runner','larva','larva','lurker','lurker','phantom','leech'],6:['grunt','grunt','grunt','runner','shield','tank','shooter','dasher'],7:['grunt','grunt','runner','frostling','frostling','frostling','yeti','tank']};
 function updateWorld(dt){const p=G.p;G.chill=(G.chill||0)-dt;G.openT=(G.openT||0)-dt;
+ if(G.world===8){G.size=Math.min(2.6,1+.05*(G.lvl-1));const tier=G.size<1.3?0:G.size<1.7?1:G.size<2.2?2:3;worldPool[8]=GROW[tier];if(tier>(G.tier||0)){G.tier=tier;say('YOU GROW. Bigger things notice you',3);snd('bell',.6,.5)}}
  if(G.world>4&&G.t>=(G.wbAt??300)&&!G.foes.some(f=>f.type===BOSSW[G.world][0])){G.wbAt=1e9;spawn(BOSSW[G.world][0]);say(BOSSW[G.world][1],4);snd('warn',1,.45);G.shake=.5}
  if(isHive()&&G.t>=(G.nestAt??20)){G.nestAt=G.t+14;if(G.foes.filter(f=>f.type==='nest').length<5){const f=spawn('nest'),a=R(TAU);f.x=p.x+Math.cos(a)*330;f.y=p.y+Math.sin(a)*330;say('A nest is growing in the dark. Destroy it',3)}}
  if(isFort()){const i=Math.floor(p.x/FC),j=Math.floor(p.y/FC),w=fortSwitch(i,j);if(!(G.openT>0)&&Math.hypot(p.x-w.x,p.y-w.y)<30){G.openT=9;snd('armor',.8,.7);say('Gates open for a while!',2)}
@@ -933,10 +940,56 @@ function updateWorld(dt){const p=G.p;G.chill=(G.chill||0)-dt;G.openT=(G.openT||0
  if(isIce()){G.ice||=[];if(G.t>=(G.iceAt??8)){G.iceAt=G.t+2.2;const a=Math.atan2(p.vy||0,p.vx||0)+R(1.4,-1.4),d=R(330,150);if(G.ice.length<22)G.ice.push({x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d,r:R(70,42),c:0,broke:0,t:30})}
   for(const h of G.ice){h.t-=dt;if(Math.hypot(p.x-h.x,p.y-h.y)<h.r){if(!h.broke){h.c+=dt;if(h.c>.7){h.broke=1;snd('crash',.5,1.5)}}else{G.chill=Math.max(G.chill,.4);damage(7)}}}
   G.ice=G.ice.filter(h=>h.t>0)}}
+/* The Complex: a giant blob. It aims where you are going, pinches off children and swallows. Inside it, pop 3 hearts before it digests you */
+function complexThink(f,dt,d,p){
+ if(!G.met.complex&&d<600){G.met.complex=1;say('It is thinking about where you will go',4)}
+ const ax=p.x+(p.vx||0)*.9-f.x,ay=p.y+(p.vy||0)*.9-f.y,l=Math.hypot(ax,ay)||1;let ux=ax/l,uy=ay/l,sp=TYPES.complex.sp*(d>520?2.2:1);
+ // energy: refills slowly and by eating. A lunge costs 40, a sidestep dodge costs 25
+ f.en=Math.min(100,(f.en??60)+9*dt);
+ const hurt=(f.was??f.hp)-f.hp;f.was=f.hp;f.sore=Math.max(0,(f.sore||0)-f.max*.0015*dt)+hurt;
+ if(f.go>0){f.go-=dt;ux=f.gx;uy=f.gy;sp=f.fast||340}
+ else if(f.wind>0){f.wind-=dt;sp=0;if(f.wind<=0){f.go=.75;f.fast=340;f.gx=ux;f.gy=uy;snd('dash',1,.4)}}
+ else if(f.en>=25&&f.sore>f.max*.004){f.sore=0;f.en-=25;const s=Math.random()<.5?1:-1;f.go=.3;f.fast=520;f.gx=-uy*s;f.gy=ux*s;snd('dash',.7,.7)}
+ else if((f.rest=(f.rest??4)-dt)<=0&&d<520&&f.en>=40){f.wind=.8;f.rest=3.5;f.en-=40;snd('creak',1,.4)}
+ // it swallows other enemies too, and grows from them
+ for(const o of G.foes){if(o===f||o.hp<=0||BIG[o.type]||o.type==='blobling'||o.type==='nest'||o.type==='boss'||o.r>f.r*.5)continue;
+  if(Math.hypot(o.x-f.x,o.y-f.y)<f.r*.8){o.hp=0;f.hp=Math.min(f.max,f.hp+1500);f.was=f.hp;f.en=Math.min(100,f.en+8);f.r=Math.min(165,f.r+.8);f.ate=(f.ate||0)+1;burst(o.x,o.y,'#ff9ccf',6);if(!G.met.ate){G.met.ate=1;say('It eats other enemies, and grows',3)}}}
+ if((f.spit=(f.spit??3)-dt)<=0&&d<620){f.spit=3.6;for(let i=-2;i<=2;i++)bullet(f,Math.atan2(ay,ax)+i*.2,190,9,11)}
+ if(f.hp<f.max*f.next){f.next-=.1;for(let i=0;i<3;i++){const a=R(TAU),k=spawn('blobling',{x:f.x,y:f.y});k.x=f.x+Math.cos(a)*(f.r+20);k.y=f.y+Math.sin(a)*(f.r+20);k.gold=false}say('THE COMPLEX SPLITS',2);snd('nova',.9,.6)}
+ f.gulp=(f.gulp||0)-dt;if(d<f.r*.75&&f.gulp<=0&&!(G.dashT>0))swallow(f);
+ return[ux,uy,sp]}
+const BELLY=190;
+function swallow(f){const p=G.p;p.x=f.x;p.y=f.y+BELLY*.7;p.vx=p.vy=0;G.dashT=0;
+ G.belly={id:f.id,x:f.x,y:f.y,t:14,hearts:[0,1,2].map(i=>{const a=-Math.PI/2+i*TAU/3+R(.5,-.5);return{x:f.x+Math.cos(a)*BELLY*.62,y:f.y+Math.sin(a)*BELLY*.62,c:0}}),acid:[0,1,2,3,4].map(i=>({a:R(TAU),d:R(BELLY*.75,30),w:R(1.2,.4)*(i%2?1:-1)}))};
+ say('SWALLOWED. Touch all 3 hearts before it digests you',4);snd('crash',1,.35);G.shake=.6}
+function spitOut(f){const p=G.p;G.belly=null;G.bad=[];f&&(f.gulp=9,f.rest=5,f.go=0,f.wind=0);const a=R(TAU);p.x=(f?f.x:p.x)+Math.cos(a)*((f?f.r:0)+90);p.y=(f?f.y:p.y)+Math.sin(a)*((f?f.r:0)+90);p.inv=2.5}
+function updateBelly(dt){const p=G.p,B=G.belly,f=G.foes.find(q=>q.id===B.id&&q.hp>0);if(!f){spitOut();return}
+ B.t-=dt;const dx=p.x-B.x,dy=p.y-B.y,l=Math.hypot(dx,dy);if(l>BELLY-14){p.x=B.x+dx/l*(BELLY-14);p.y=B.y+dy/l*(BELLY-14)}
+ p.hp-=p.max*.012*dt;B.burn=(B.burn||0)-dt;
+ for(const a of B.acid){a.a+=a.w*dt;a.x=B.x+Math.cos(a.a)*a.d;a.y=B.y+Math.sin(a.a)*a.d;if(B.burn<=0&&!(G.dashT>0)&&Math.hypot(p.x-a.x,p.y-a.y)<28){B.burn=1;p.hp-=p.max*.09;G.shake=.2;snd('hurt',.8)}}
+ for(const h of B.hearts)if(!h.c&&Math.hypot(p.x-h.x,p.y-h.y)<34){h.c=1;burst(h.x,h.y,'#ff2b6a',24);snd('kill',.9,.5)}
+ for(const q of G.fx){q.t-=dt;if(q.vx){q.x+=q.vx*dt;q.y+=q.vy*dt}}G.fx=G.fx.filter(q=>q.t>0);
+ if(B.hearts.every(h=>h.c)){f.hp-=f.max*.1;say('YOU BURST OUT. The Complex loses 100,000',4);snd('crash',1,.5);spitOut(f);if(f.hp<=0)kill(f);else G.shake=.8;return}
+ if(B.t<=0)p.hp=0;
+ if(p.hp<=0){spitOut(f);p.hp=0;checkDead()}}
+function drawBelly(){const p=G.p,B=G.belly;x.fillStyle='#14030a';x.fillRect(0,0,W,H);
+ const k=Math.min(1,Math.min(W,H)/(BELLY*2+120));x.save();x.translate(W/2,H/2+20);x.scale(k,k);x.translate(-B.x,-B.y);
+ blobPath(B.x,B.y,BELLY+14,7);x.fillStyle='#5a1230';x.fill();x.strokeStyle='#ff6fae';x.lineWidth=10;x.stroke();
+ for(const a of B.acid){x.fillStyle='#b8ff3a99';blobPath(a.x||B.x,a.y||B.y,20,a.d);x.fill()}
+ for(const h of B.hearts){x.fillStyle=h.c?'#ffffff22':'#ff2b6a';const q=h.c?12:20+4*Math.sin(G.ang*7);circle(h.x,h.y,q);x.fill();if(!h.c){x.strokeStyle='#ffd0e0';x.lineWidth=3;x.stroke()}}
+ for(const q of G.fx)if(q.vx){x.fillStyle=q.c;x.fillRect(q.x-2,q.y-2,4,4)}
+ x.fillStyle=hero().col;circle(p.x,p.y,13);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();x.restore();
+ x.textAlign='center';x.fillStyle='#fff';x.font='bold 18px sans-serif';x.fillText(`INSIDE THE COMPLEX   ${Math.max(0,Math.ceil(B.t))}s   hearts ${B.hearts.filter(h=>h.c).length}/3`,W/2,34);
+ x.fillStyle='#ffffff22';x.fillRect(W/2-120,46,240,10);x.fillStyle='#ff5d8f';x.fillRect(W/2-120,46,240*Math.max(0,p.hp/p.max),10)}
+function blobPath(px,py,r,seed){x.beginPath();for(let i=0;i<=40;i++){const a=i*TAU/40,q=r*(1+.07*Math.sin(a*3+G.ang*2.3+seed)+.05*Math.sin(a*5-G.ang*3.1+seed));i?x.lineTo(px+Math.cos(a)*q,py+Math.sin(a)*q):x.moveTo(px+Math.cos(a)*q,py+Math.sin(a)*q)}x.closePath()}
 /* their enemies; each also has a power in the Omega */
 function worldFoe(f,dt,d,ux,uy,sp,p){
  const t=f.type,hear=(k,msg)=>{if(!G.met[k]&&d<480){G.met[k]=1;say(msg,4)}};
  f.clock=(f.clock||0)+dt;
+ if(t==='complex')return complexThink(f,dt,d,p);
+ if(t==='blobling'){const o=G.foes.find(q=>q.type==='complex'&&q.hp>0);
+  if(o&&(f.hungry=(f.hungry??9)-dt)<=0){const bx=o.x-f.x,by=o.y-f.y,l=Math.hypot(bx,by)||1;if(l<o.r*.8){f.hp=0;o.hp=Math.min(o.max,o.hp+8000);burst(f.x,f.y,'#ff9ccf',14)}return[bx/l,by/l,sp*1.2]}
+  if(o){const tx=p.x+(p.x-o.x)*.35-f.x,ty=p.y+(p.y-o.y)*.35-f.y,l=Math.hypot(tx,ty)||1;if(d>130)return[tx/l,ty/l,sp]}}
  if(t==='larva'){const w=Math.sin(f.clock*9)*.7,a=ux;ux+=-uy*w;uy+=a*w}
  if(t==='lurker'){hear('lurker','LURKER. Watch for red eyes in the dark');if(f.go>0){f.go-=dt;ux=f.gx;uy=f.gy;sp=330}else if(f.wind>0){f.wind-=dt;sp=0;if(f.wind<=0){f.go=.5;f.gx=ux;f.gy=uy;snd('dash',.6,.7)}}else if(d<LITE+20&&(f.rest=(f.rest??0)-dt)<=0){f.wind=.6;f.rest=3}else if(d<LITE+20)sp*=.4}
  if(t==='nest'){sp=0;f.kx=f.ky=0;f.hatch=(f.hatch??2)-dt;if(f.hatch<=0){f.hatch=3.5;if(G.foes.filter(o=>o.type==='larva').length<30)for(let i=0;i<2;i++){const k=spawn('larva',{x:f.x,y:f.y});k.gold=false}}}
@@ -956,10 +1009,13 @@ function worldFoe(f,dt,d,ux,uy,sp,p){
   if((f.spike=(f.spike??4.5)-dt)<=0){f.spike=5;const a=Math.atan2(p.y-f.y,p.x-f.x);for(let j=-1;j<=1;j++)for(let i=1;i<=6;i++)G.bad.push({x:f.x+Math.cos(a+j*.45)*i*75,y:f.y+Math.sin(a+j*.45)*i*75,fuse:.6+i*.12,r:30,dm:12})}
   if((f.call=(f.call??8)-dt)<=0){f.call=12;for(let i=0;i<4;i++){const k=spawn('frostling',{x:f.x,y:f.y});k.gold=false}}}
  return[ux,uy,sp]}
-const WCOL={larva:'#c9e265',lurker:'#2a1836',nest:'#8a5a2b',queen:'#d9428f',turret:'#9aa7b8',warlord:'#c0392b',frostling:'#aee6ff',yeti:'#e8eef7',winterking:'#5fb8ff'};
+const WCOL={larva:'#c9e265',lurker:'#2a1836',nest:'#8a5a2b',queen:'#d9428f',turret:'#9aa7b8',warlord:'#c0392b',frostling:'#aee6ff',yeti:'#e8eef7',winterking:'#5fb8ff',complex:'#c2367a',blobling:'#e0679f'};
 function drawWorldFoe(f,p){
  const r=f.r,a=Math.atan2(p.y-f.y,p.x-f.x),col=x.fillStyle,t=f.type,eye=(dx,dy,c,q=3)=>{x.fillStyle=c;circle(f.x+dx,f.y+dy,q);x.fill()};
- if(t==='larva'){for(let i=2;i>=0;i--){x.fillStyle=col;circle(f.x-Math.cos(a)*i*r*.8+Math.sin(a)*Math.sin(G.ang*9+i)*3,f.y-Math.sin(a)*i*r*.8,r*(1-i*.2));x.fill()}eye(-3,-2,'#2b3300',2);eye(3,-2,'#2b3300',2)}
+ if(t==='complex'||t==='blobling'){const big=t==='complex';x.globalAlpha=.88;blobPath(f.x,f.y,r,f.id);x.fill();x.strokeStyle=f.wind>0?'#fff':'#ff9ccf';x.lineWidth=big?7:3;x.stroke();x.globalAlpha=1;
+  if(big){x.strokeStyle='#8affff';x.lineWidth=4;x.beginPath();x.arc(f.x,f.y,r+12,-Math.PI/2,-Math.PI/2+TAU*(f.en||0)/100);x.stroke();x.fillStyle='#ffffff22';for(let i=0;i<7;i++){const b=i*TAU/7+G.ang*.4;blobPath(f.x+Math.cos(b)*r*.55,f.y+Math.sin(b)*r*.55,r*.14,i);x.fill()}}
+  x.fillStyle='#3d0a24';blobPath(f.x+Math.cos(a)*r*.25,f.y+Math.sin(a)*r*.25,r*.34,f.id+2);x.fill();eye(Math.cos(a)*r*.42,Math.sin(a)*r*.42,'#fff',r*.1);eye(Math.cos(a)*r*.46,Math.sin(a)*r*.46,'#111',r*.05)}
+ else if(t==='larva'){for(let i=2;i>=0;i--){x.fillStyle=col;circle(f.x-Math.cos(a)*i*r*.8+Math.sin(a)*Math.sin(G.ang*9+i)*3,f.y-Math.sin(a)*i*r*.8,r*(1-i*.2));x.fill()}eye(-3,-2,'#2b3300',2);eye(3,-2,'#2b3300',2)}
  else if(t==='lurker'){shape(f.x,f.y,r*1.3,3,a);x.fill();x.strokeStyle=f.wind>0?'#fff':'#7d3cb0';x.lineWidth=2;x.stroke();eye(Math.cos(a-.5)*r*.6,Math.sin(a-.5)*r*.6,'#ff2b3f');eye(Math.cos(a+.5)*r*.6,Math.sin(a+.5)*r*.6,'#ff2b3f')}
  else if(t==='nest'){const q=r*(1+.06*Math.sin(G.ang*4+f.id));circle(f.x,f.y,q);x.fill();for(let i=0;i<6;i++){const b=i*TAU/6;x.fillStyle='#e6c35c';circle(f.x+Math.cos(b)*q*.55,f.y+Math.sin(b)*q*.55,q*.2);x.fill()}eye(0,0,'#3b2207',q*.25)}
  else if(t==='queen'){x.strokeStyle=col;x.lineWidth=5;x.beginPath();for(const s of[-1,1])for(let i=-1;i<=1;i++){const b=a+s*(1.6+i*.45),w=Math.sin(G.ang*8+i+s)*6;x.moveTo(f.x,f.y);x.lineTo(f.x+Math.cos(b)*(r*1.6+w),f.y+Math.sin(b)*(r*1.6+w))}x.stroke();circle(f.x,f.y,r);x.fill();x.fillStyle='#ffd166';x.beginPath();x.moveTo(f.x-r*.6,f.y-r*.7);for(let i=0;i<=4;i++)x.lineTo(f.x-r*.6+i*r*.3,f.y-r*(i%2?.95:1.35));x.lineTo(f.x+r*.6,f.y-r*.7);x.fill();eye(-r*.3,0,'#fff',r*.14);eye(r*.3,0,'#fff',r*.14)}
@@ -985,6 +1041,9 @@ function drawDark(p){ // the Dark Hive: only a circle of light, plus whatever gl
  x.fillStyle='#ff5d5d';for(const b of G.bad)if(b.fuse===undefined&&dist(b,p)>=LITE){circle(b.x,b.y,b.r*.7);x.fill()}}
 function update(dt){
  const p=G.p,h=hero();G.t+=dt;G.ang+=dt;p.inv-=dt;G.banT-=dt;G.shake-=dt;
+ if(G.belly){let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+  if(joy){const jx=joy.x-joy.sx,jy=joy.y-joy.sy,l=Math.hypot(jx,jy);if(l>6){const k=Math.min(1,l/50)/l;mx=jx*k;my=jy*k}}
+  const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}G.dashCd=(G.dashCd||0)-dt;const fast=G.dashT>0?3.2:1;G.dashT>0&&(G.dashT-=dt);if(l>.1){p.dx=mx;p.dy=my}p.x+=mx*200*fast*dt;p.y+=my*200*fast*dt;updateBelly(dt);return}
  if((G.comboT-=dt)<=0)G.combo=0;
  let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
  if(joy){const jx=joy.x-joy.sx,jy=joy.y-joy.sy,l=Math.hypot(jx,jy);if(l>6){const k=Math.min(1,l/50)/l;mx=jx*k;my=jy*k}}
@@ -1290,7 +1349,7 @@ function update(dt){
   if(d>1400){f.x=p.x+dx*.6;f.y=p.y+dy*.6}
   if(f.fake&&d<f.r+10){f.hp=0;burst(f.x,f.y,'#8affff',8);continue}
   if(f.type==='stinger'&&d<f.r+10&&p.inv<=0){f.hp=0;burst(f.x,f.y,'#ffd11a',16)}
-  if(b.dm&&d<f.r+10)damage(b.dm*(f.type==='grower'?f.r/17:1)*(f.noir?1.25:1)*(f.elite?1.6:1)*(1+(f.n-1||0)*.15))
+  if(b.dm&&f.type!=='complex'&&d<f.r+10+((G.size||1)-1)*11||b.dm&&f.type==='complex'&&d<f.r+10&&f.gulp>0)damage(b.dm*(f.type==='grower'?f.r/17:1)*(f.noir?1.25:1)*(f.elite?1.6:1)*(1+(f.n-1||0)*.15))
   if(mode!=='play')return}
  for(const b of G.bad){
   if(b.fuse!==undefined){b.fuse-=dt;if(b.fuse<=0){b.t=0;burst(b.x,b.y,'#ff5d5d',14);if(b.sq?Math.abs(p.x-b.x)<b.r+6&&Math.abs(p.y-b.y)<b.r+6:dist(b,p)<b.r)damage(b.dm);if(!b.sq)for(const f of G.foes)if(dist(f,b)<b.r)hurtFoe(f,40)}}
@@ -1325,8 +1384,8 @@ function checkQuests(){
 
 /* ---------- menus ---------- */
 const TIERS=[
- ['S','#ff4d6d',[['The Gambit','#b98bff','World 4: change your habits, save your dash, do not rush it when it staggers'],['The Omega','#e8fdff','Every power and trait of every enemy, three at a time, changing every few seconds'],['The Hive Queen','#d9428f','World 5 boss: charges, spits acid rings and lays nests'],['The Warlord','#ff6b57','World 6 boss: front shield, shuts the gates, calls turrets; get behind it'],['The Winter King','#8fd0ff','World 7 boss: frost rings to dash through and lines of ice spikes'],['The Reaper','#c04bff','Late game: stand close or far when the ring shows, and strike when it leans on its scythe'],['Bosses','#ff3b6b','Learn each attack pattern and dash through the gaps'],['The Lord','#ff4a50','Get out of the way of its two sweeping beams'],['Multicellular','#ff7ad9','Shoot its parts off, then clear the small cells']]],
- ['A','#ff9f1c',[['Anti','#ff1f2d','Your dark twin: it goes the opposite way, and rushes you when you stop'],['The Lamp','#ffd27a','Step into its light to put it out, and leave before it flashes'],['The Root','#4fbf4a','Never moves. Watch the ground, and step back when it shuts'],['Medic','#6dff9a','Heals its friends, so reach it first'],['Sniper','#ff5ad0','Change direction just before the line turns white'],['Thief','#c0c4d0','Takes your best weapon, so hunt it down'],['Illusioner','#8affff','The real one is solid; the fakes flicker'],['Rewinder','#ffd9a0','Dash at it while its clock spins'],['Architect','#d9885a','Leave by the open side'],['Titan','#ff6a5c','Leave the circle before it stomps'],['Animation','#4cc9f0','Keeps changing shape; hit it when it is not a square'],['Summoner','#c77dff','Hunt it first, or the field fills up'],['Shield Bearer','#8fa8d8','Shots bounce off the front, so get around it'],['Cell','#6dffb8','Kill cells before they clump, grow and divide']]],
+ ['S','#ff4d6d',[['The Gambit','#b98bff','World 4: change your habits, save your dash, do not rush it when it staggers'],['The Omega','#e8fdff','Every power and trait of every enemy, three at a time, changing every few seconds'],['The Hive Queen','#d9428f','World 5 boss: charges, spits acid rings and lays nests'],['The Warlord','#ff6b57','World 6 boss: front shield, shuts the gates, calls turrets; get behind it'],['The Complex','#ff6fae','World 8 boss: a million health. It dashes on energy, eats enemies to grow, splits, and swallows you. Inside, touch its 3 hearts to burst out'],['The Winter King','#8fd0ff','World 7 boss: frost rings to dash through and lines of ice spikes'],['The Reaper','#c04bff','Late game: stand close or far when the ring shows, and strike when it leans on its scythe'],['Bosses','#ff3b6b','Learn each attack pattern and dash through the gaps'],['The Lord','#ff4a50','Get out of the way of its two sweeping beams'],['Multicellular','#ff7ad9','Shoot its parts off, then clear the small cells']]],
+ ['A','#ff9f1c',[['Blobling','#e0679f','A piece of The Complex. If it swims back, The Complex heals'],['Anti','#ff1f2d','Your dark twin: it goes the opposite way, and rushes you when you stop'],['The Lamp','#ffd27a','Step into its light to put it out, and leave before it flashes'],['The Root','#4fbf4a','Never moves. Watch the ground, and step back when it shuts'],['Medic','#6dff9a','Heals its friends, so reach it first'],['Sniper','#ff5ad0','Change direction just before the line turns white'],['Thief','#c0c4d0','Takes your best weapon, so hunt it down'],['Illusioner','#8affff','The real one is solid; the fakes flicker'],['Rewinder','#ffd9a0','Dash at it while its clock spins'],['Architect','#d9885a','Leave by the open side'],['Titan','#ff6a5c','Leave the circle before it stomps'],['Animation','#4cc9f0','Keeps changing shape; hit it when it is not a square'],['Summoner','#c77dff','Hunt it first, or the field fills up'],['Shield Bearer','#8fa8d8','Shots bounce off the front, so get around it'],['Cell','#6dffb8','Kill cells before they clump, grow and divide']]],
  ['B','#ffd166',[['Mimic','#d98a3d','A treasure that twitches is not treasure'],['Copycat','#ffa94d','Walks your path and copies your shots, so do not double back'],['Shark','#4f9dd6','Dies if it stops: dash into it, or lure it onto a mine or wall'],['Statue','#a8a8b0','Dies if it moves: dash into it'],['Loner','#8b7bff','Dies when left alone: clear its friends'],['Shy','#ff9ecf','Dies if you stay close to it'],['Glass Cannon','#bfefff','One hit breaks it; step off its line before it fires'],['Grower','#e0568a','Each hit makes it bigger and heavier; get clear when it swells'],['Magnet','#e23b4e','Red pulls you and your shots in, blue pushes both away; hoards your XP'],['Black Hole','#7a3dff','Swallows shots and enemies; feed it until it collapses'],['Smudge','#9bd13c','Leaves a burning trail wherever it moves'],['Dawdler','#c9b08a','A slow runner that cannot be pushed back'],['Stinger','#ffd11a','Dives for one heavy sting and dies doing it'],['Grudge','#b23a48','Grows bigger and faster with every shot you miss'],['Reproducer','#3ddc84','Makes a copy of itself every few seconds; kill it early'],['Lurker','#7d3cb0','World 5: red eyes in the dark, then it pounces'],['Nest','#c98a3d','World 5: hatches larvae until you destroy it'],['Turret','#9aa7b8','World 6: cannot move, fires three-shot bursts'],['Yeti','#e8eef7','World 7: throws snowballs that slow you'],['Frostling','#aee6ff','World 7: slides at you and chills'],['Larva','#c9e265','World 5: small wriggling hatchling'],['Trapper','#ffcf4d','Its snares cage you on the spot; dash to break out'],['Rook','#f1e9d2','World 4: charges in a straight line'],['Knight','#f1e9d2','World 4: leave the red circle before it lands'],['Camouflager','#7a9a5a','Nearly invisible until close; watch the shimmer'],['The Doodler','#ffffff','Draws Scribbles; rub them out before they wake'],['Leech','#9dff3d','Dash to shake it off'],['Bomber','#ffb13d','Step back when it flashes, or pop it in a crowd'],['Phantom','#c9d6ff','Watch the faint shape to see where it returns'],['Dasher','#b57bff','Move sideways when it charges'],['Tank','#7ad7ff','Slow and tough, so keep your distance']]],
  ['C','#7cf5c4',[['Bulwark','#8fa0bd','Very tough and hurts little, but shoves you and soaks shots'],['Shrinker','#2fd3a8','Each hit makes it smaller and faster'],['Splitter','#4cc9f0','Breaks into three Runners'],['Shooter','#8dff6a','Close in, or weave between its shots'],['Bishop','#f1e9d2','World 4: shoots along the diagonals'],['Octahedron','#3dd9ff','World 3: shoots from range']]],
  ['D','#b9a4ff',[['Pawn','#f1e9d2','World 4: hops toward you'],['Mole','#c58b5c','World 2: walks through maze walls'],['Pyramid','#b57bff','World 3: charges like a Dasher']]],
@@ -1371,7 +1430,7 @@ function over(){
  ui.innerHTML=`<div class="box"><h2>${rec?'NEW RECORD!':'Burned out'}</h2>
  <div class="stats">${[['Time',fmt(G.t)],['Level',G.lvl],['Foes',G.kills],['Bosses',G.bosses],['Best combo',G.maxCombo]].map(([n,v])=>`<span class="chip">${n} <b>${v}</b></span>`).join('')}</div>
  <p style="color:#ffd166;font-size:22px;margin-top:14px">+${got} shards (you have ${S.shards})</p><button class="big" data-a="start">PLAY AGAIN</button><p><button data-a="menu">Upgrades &amp; heroes</button></p></div>`}
-const WORLDS_EXTRA=[[5,'World 5: The Dark Hive','A circle of light, hatching nests and the Hive Queen','#d9428f'],[6,'World 6: The Fortress','Walls, gates, switches, turrets and the Warlord','#ff6b57'],[7,'World 7: Frozen Wastes','Slippery ice, thin ice and the Winter King','#8fd0ff']];
+const WORLDS_EXTRA=[[5,'World 5: The Dark Hive','A circle of light, hatching nests and the Hive Queen','#d9428f'],[6,'World 6: The Fortress','Walls, gates, switches, turrets and the Warlord','#ff6b57'],[7,'World 7: Frozen Wastes','Slippery ice, thin ice and the Winter King','#8fd0ff'],[8,'World 8: The Growing Sea','You grow bigger, so do they. And The Complex waits','#ff6fae']];
 const WORLDS=[[1,'World 1: Open Field','The original arena','#ffd166'],[2,'World 2: The Maze','Walls, Moles, Armored foes and 2 new bosses','#7cf5c4'],[3,'World 3: 3D Invasion','Rescue 2D shapes, fight 3D ones','#4cc9f0'],[4,'World 4: The Chessboard','Glowing tiles, chess pieces and the Gambit, who learns how you play','#b98bff']];
 function menu(){
  mode='menu';G=null;pbtn.hidden=true;ui.hidden=false;
@@ -1454,6 +1513,7 @@ function draw(){
  x.setTransform(DPR,0,0,DPR,0,0);
  x.fillStyle=G?`hsl(${(G.hue+200)%360} 35% 7%)`:'#0b0b14';x.fillRect(0,0,W,H);
  if(!G)return;
+ if(G.belly){drawBelly();return}
  const p=G.p,sk=G.shake>0?G.shake*18:0,ox=W/2-p.x+R(sk,-sk),oy=H/2-p.y+R(sk,-sk);
  x.strokeStyle=`hsl(${G.hue} 50% 50% / .12)`;x.lineWidth=1;x.beginPath();
  for(let i=((ox%60)+60)%60;i<W;i+=60){x.moveTo(i,0);x.lineTo(i,H)}
@@ -1602,7 +1662,7 @@ function draw(){
  x.globalAlpha=1;
  if(has('frost')){x.strokeStyle='#9be7ff33';x.lineWidth=2;circle(p.x,p.y,170);x.stroke()}
  if(has('twin')){x.fillStyle='#ffb347';circle(p.x+Math.cos(G.ang*2)*45,p.y+Math.sin(G.ang*2)*45,7);x.fill()}
- if(!(p.inv>0&&(p.inv*12|0)%2)){const c=hero().col;x.shadowColor=c;x.shadowBlur=24;x.fillStyle=c;circle(p.x,p.y,12);x.fill();x.shadowBlur=0;
+ if(!(p.inv>0&&(p.inv*12|0)%2)){const c=hero().col;x.shadowColor=c;x.shadowBlur=24;x.fillStyle=c;circle(p.x,p.y,12*(G.size||1));x.fill();x.shadowBlur=0;
   x.fillStyle='#111';circle(p.x+p.dx*5-p.dy*3,p.y+p.dy*5+p.dx*3,2.2);x.fill();circle(p.x+p.dx*5+p.dy*3,p.y+p.dy*5-p.dx*3,2.2);x.fill()}
  if(isHive())drawDark(p);
  x.fillStyle='#9dff3d';for(const f of G.foes)if(f.on){circle(f.x,f.y,7);x.fill()}
@@ -1657,7 +1717,7 @@ function hud(){
  label(`${G.kills} kills`,18,86,12,'#dde');label(`+${G.shards} shards`,pw,86,12,'#ffd166','right',iw0*.55);
  let y=114;if(G.threat){label(`THREAT ${G.threat}`,12,y,13,'#ff5a5a');y+=18}if(G.lives){label(`Revives ${G.lives}`,12,y,12,'#7cf5c4');y+=18}if(is3D())label(`Rescued ${G.rescued||0}`,12,y,12,'#ffd166');
  // time, what comes next, and combo
- const boss=['omega','eternal','devourer','reaper','queen','warlord','winterking','boss','lord','gambit'].map(t=>G.foes.find(f=>f.type===t&&f.hp>0)).find(Boolean);
+ const boss=['omega','eternal','devourer','reaper','complex','queen','warlord','winterking','boss','lord','gambit'].map(t=>G.foes.find(f=>f.type===t&&f.hp>0)).find(Boolean);
  panel(W/2-40,14,80,30,10);label(fmt(G.t),W/2,36,19,'#fff','center');
  const next=G.world>4?(G.wbAt<1e8||G.wbAt===undefined?`${BOSSW[G.world][2]} in ${fmt(Math.max(0,(G.wbAt??300)-G.t))}`:''):isChess()?(G.t<300?`Gambit in ${fmt(300-G.t)}`:''):boss?.type!=='boss'?`Boss in ${fmt(Math.max(0,G.boss-G.t))}`:'';
  if(next)label(next,W/2,58,11,'#b6b6d0','center');
