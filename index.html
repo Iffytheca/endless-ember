@@ -632,6 +632,7 @@ function spawn(type,at,elite){
  if(type==='shield'){f.face=Math.atan2(G.p.y-f.y,G.p.x-f.x);f.guard=7}
  if(!f.armor&&(G.threat||0)>=3&&!['boss','lord','gambit','devourer','eternal','crystal','mimic','reaper','shark','statue','loner','shy'].includes(type)&&Math.random()<Math.min(.35,.05*G.threat))f.armor=f.armorMax=f.hp*.6;
  if(type==='anti'||G.t>75&&NOIR.includes(type)&&Math.random()<.08){f.noir=true;f.gold=false;if(!G.metNoir&&type!=='anti'){G.metNoir=true;say('NOIR: black skin, red eyes. It gets back up once',4)}}
+ else if(G.t>90&&(type==='kin'||NOIR.includes(type))&&Math.random()<.06){f.diamond=true;f.hard=5;f.gold=false;if(!G.metDiamond){G.metDiamond=true;say('DIAMOND: five hits to crack its shell. Rich reward inside',4)}}
  if(['cannon','bulwark','shrinker','grower'].includes(type)){f.armor=0;f.gold=false}
  f.max=f.hp;f.cap={boss:.09,lord:.06,gambit:.022,devourer:.02,eternal:.014,anti:.09,reaper:.016,copycat:.09}[type];if(G.foes.length<320||['boss','lord','gambit','titan','multi','devourer','eternal','crystal','anti','reaper','copycat'].includes(type))G.foes.push(f);return f}
 function hurtFoe(f,d,kx=0,ky=0){
@@ -646,6 +647,7 @@ function hurtFoe(f,d,kx=0,ky=0){
  if(f.type==='cannon')d=f.hp+1;
  if(f.type==='shrinker')d=f.max/14+.01;
  if(f.type==='grower')f.r=Math.min(64,f.r+1.1);
+ if(f.hard>0){f.hard--;f.flash=.08;f.kx+=kx*.3;f.ky+=ky*.3;snd('armor',.25,1.9);if(!f.hard){burst(f.x,f.y,'#bff4ff',18);snd('armor',.7,1.4)}return}
  if(f.armor>0){f.armor-=d;if(f.armor<=0){burst(f.x,f.y,'#cfd8e3',14);snd('armor',.35,1.2)}}else f.hp-=d;f.flash=.08;const k=(f.type==='boss'||BIG[f.type]?.05:f.type==='titan'?.3:1)*(rule().kb||1);f.kx+=kx*k;f.ky+=ky*k;
  if(G.txt.length<50)G.txt.push({x:f.x+R(8,-8),y:f.y-f.r,s:Math.round(d),t:.5,c:crit?'#ffd166':'#fff'});
  if(f.type==='shrinker')f.r=8+20*Math.max(0,f.hp/f.max);
@@ -657,7 +659,7 @@ function kill(f){
  const b=TYPES[f.type];if(f.fake){burst(f.x,f.y,'#8affff',8);return}G.kills++;G.combo++;G.comboT=2.5;G.maxCombo=Math.max(G.maxCombo,G.combo);
  burst(f.x,f.y,foeCol(f),f.type==='boss'?60:7);snd('kill',.35,1+Math.min(G.combo,40)*.015);
  if(inMaze())push(f,22);
- G.gems.push({x:f.x,y:f.y,v:b.xp*(f.n||1)*(f.elite?6:1)*(rule().xp||1)+(f.food||0)*1.25,k:'xp'});
+ G.gems.push({x:f.x,y:f.y,v:b.xp*(f.n||1)*(f.diamond?4:1)*(f.elite?6:1)*(rule().xp||1)+(f.food||0)*1.25,k:'xp'});
  if(f.gold){G.shards+=10;burst(f.x,f.y,'#ffd700',25);say('GOLD ENEMY! +10 shards',1.5);snd('coin',.7)}
  if(f.elite||f.n>=4||f.type==='boss'||f.type==='multi'||f.type==='titan'||f.type==='anti'||BIG[f.type])G.gems.push({x:f.x+20,y:f.y,k:'chest'});
  else if(Math.random()<.025)G.gems.push({x:f.x+12,y:f.y,k:pick(['heal','bomb','vac'])});
@@ -1178,7 +1180,7 @@ function menu(){
  heroes:()=>`<div class="grid">${HEROES.map(h=>{const own=S.own.includes(h.id);return`<button class="card ${S.hero===h.id?'sel':''}" data-a="hero" data-v="${h.id}" ${own||S.shards>=h.cost?'':'disabled'}><b style="color:${h.col}">${h.name}</b><small>${h.desc}</small><span class="tag">${S.hero===h.id?'SELECTED':own?'OWNED':h.cost+' SHARDS'}</span></button>`}).join('')}</div>`,
  upgrades:()=>`<div class="grid">${Object.entries(PERKS).map(([k,v])=>{const c=cost(k),max=k==='p_life'&&perk(k)>=3;return`<button class="card" data-a="perk" data-v="${k}" ${!max&&S.shards>=c?'':'disabled'}><b>${v[0]}</b><small>${v[1]}</small><small>Level ${perk(k)}</small><span class="tag">${max?'MAXED':c+' SHARDS'}</span></button>`}).join('')}</div>`,
  quests:()=>`<div class="grid">${QUESTS.map(q=>`<div class="quest">${q.t(qTarget(q))}<br><small style="color:#ffd166">+${30+20*(S.tier[q.k]||0)} shards</small></div>`).join('')}</div>`,
- enemies:()=>`<p>S is the most dangerous, F the least.</p><p><b style="color:#ff1f2d">NOIR trait:</b> black skin and red eyes. Faster, hits harder, and gets back up once. Every Anti has it.</p>${(S.devSeen||S.eterSeen?[['S+','#ffe66d',[...(S.eterSeen?[['The Eternal','#ffe66d','Break all four crystals, then hit it hard before they return']]:[]),...(S.devSeen?[['The Devourer','#ff7a1a','Run when it inhales; strike while it gags']]:[])]]]:[]).concat(TIERS).map(([t,c,list])=>`<div class="tier"><div class="rank" style="background:${c}">${t}</div><div class="grid">${list.map(([n,col,d])=>`<div class="quest"><b style="color:${col}">${n}</b><br><small>${d}</small></div>`).join('')}</div></div>`).join('')}`,
+ enemies:()=>`<p>S is the most dangerous, F the least.</p><p><b style="color:#ff1f2d">NOIR trait:</b> black skin and red eyes. Faster, hits harder, and gets back up once. Every Anti has it.</p><p><b style="color:#bff4ff">DIAMOND trait:</b> a crystal shell that takes five hits to crack. It drops four times the XP.</p>${(S.devSeen||S.eterSeen?[['S+','#ffe66d',[...(S.eterSeen?[['The Eternal','#ffe66d','Break all four crystals, then hit it hard before they return']]:[]),...(S.devSeen?[['The Devourer','#ff7a1a','Run when it inhales; strike while it gags']]:[])]]]:[]).concat(TIERS).map(([t,c,list])=>`<div class="tier"><div class="rank" style="background:${c}">${t}</div><div class="grid">${list.map(([n,col,d])=>`<div class="quest"><b style="color:${col}">${n}</b><br><small>${d}</small></div>`).join('')}</div></div>`).join('')}`,
  settings:()=>sliders()+`<p class="help">Music by cynicmusic and SRG774, sounds by Kenney. All CC0.</p>`};
  ui.innerHTML=`<div class="box"><h1>ENDLESS EMBER</h1>
  <div class="stats"><span class="chip">Best <b>${fmt(S.best)}</b></span><span class="chip">Runs <b>${S.runs}</b></span><span class="chip">Shards <b>${S.shards}</b></span></div>
@@ -1370,6 +1372,9 @@ function draw(){
   else{shape(f.x,f.y,f.r,SIDES[f.type],f.type==='runner'||f.type==='dasher'?Math.atan2(p.y-f.y,p.x-f.x):G.ang+f.id);x.fill();
    x.fillStyle='#111';circle(f.x,f.y,f.r*.28);x.fill()}
   x.shadowBlur=0;
+  if(f.diamond&&!f.ghost){const r=f.r*1.5,al=x.globalAlpha,col=x.fillStyle;if(f.hard>0){x.beginPath();x.moveTo(f.x,f.y-r);x.lineTo(f.x+r,f.y);x.lineTo(f.x,f.y+r);x.lineTo(f.x-r,f.y);x.closePath();x.globalAlpha=al*(.1+.05*f.hard);x.fillStyle='#bff4ff';x.fill();x.globalAlpha=al;x.strokeStyle='#e8fdff';x.lineWidth=2;x.stroke();
+    x.beginPath();for(let i=f.hard;i<5;i++){const a=i*2.4+f.id;x.moveTo(f.x+Math.cos(a)*r*.62,f.y+Math.sin(a)*r*.62);x.lineTo(f.x+Math.cos(a+.3)*r*.3,f.y+Math.sin(a+.3)*r*.3);x.lineTo(f.x+Math.cos(a-.15)*r*.1,f.y+Math.sin(a-.15)*r*.1)}x.stroke()}
+   x.fillStyle='#e8fdff';const t=(G.ang*.8+f.id*.37)%1;circle(f.x-r*.5+t*r,f.y-r*.5*(1-Math.abs(t*2-1))-2,2.2);x.fill();x.fillStyle=col}
   if(f.noir&&f.type!=='anti'&&!f.ghost){x.strokeStyle='#ff1f2d';x.lineWidth=f.rise>0?4:1.5;circle(f.x,f.y,f.r*(f.rise>0?1+f.rise:1.05));x.stroke();x.fillStyle='#ff1f2d';for(const k of[-1,1]){circle(f.x+k*f.r*.33,f.y-f.r*.12,Math.max(1.8,f.r*.15));x.fill()}}
   x.globalAlpha=1;
   if(f.armor>0&&!f.hid&&!f.sleep){x.strokeStyle='#cfd8e3';x.lineWidth=2+3*f.armor/f.armorMax;shape(f.x,f.y,f.r+5,8,.4);x.stroke()}
