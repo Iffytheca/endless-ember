@@ -386,6 +386,7 @@ const TYPES={
  stinger:{hp:16,sp:78,r:11,dm:20,xp:5},
  kin:{hp:28,sp:60,r:12,dm:9,xp:4},grudge:{hp:110,sp:48,r:14,dm:11,xp:18},
  reproducer:{hp:42,sp:46,r:15,dm:9,xp:3},
+ omega:{hp:1100,sp:52,r:30,dm:13,xp:200},
  shield:{hp:34,sp:46,r:15,dm:12,xp:4},bomber:{hp:16,sp:100,r:12,dm:0,xp:3},
  cube:{hp:26,sp:56,r:15,dm:11,xp:2,s:4},sphere:{hp:12,sp:105,r:11,dm:7,xp:1,s:4},pyramid:{hp:24,sp:55,r:15,dm:14,xp:3,s:3},octa:{hp:22,sp:50,r:14,dm:8,xp:3,s:4},
  boss:{hp:450,sp:44,r:46,dm:26,xp:40,s:7}};
@@ -394,7 +395,7 @@ const late=()=>Math.max(0,G.t/60-LATE.from);
 const LATE={from:5,hp:.18,dmg:.1};
 const cellGen=()=>Math.min(5,1+((G.cellDead||0)/30|0));
 // these two arrive after a lot of time played across all runs
-const BIG={lord:['The Lord','#ff4a50'],gambit:['The Gambit','#b98bff'],devourer:['The Devourer','#ff7a1a'],eternal:['The Eternal','#ffe66d'],reaper:['The Reaper','#c04bff']};
+const BIG={lord:['The Lord','#ff4a50'],gambit:['The Gambit','#b98bff'],devourer:['The Devourer','#ff7a1a'],eternal:['The Eternal','#ffe66d'],reaper:['The Reaper','#c04bff'],omega:['The Omega','#e8fdff']};
 const LONG=[{type:'devourer',need:3600,at:180,seen:'devSeen',say:'ONE HOUR OF PLAY. THE DEVOURER HAS FOUND YOU'},{type:'eternal',need:86400,at:360,seen:'eterSeen',say:'ONE DAY OF PLAY. THE ETERNAL AWAKENS'}];
 function longArrivals(dt){
  S.played=(S.played||0)+dt;G.saveT=(G.saveT||0)+dt;if(G.saveT>10){G.saveT=0;save()}
@@ -619,7 +620,7 @@ function spawn(type,at,elite){
  const scale=(1+.15*(G.threat||0))*(1+m*.3+Math.pow(m/4.5,3))*(1+late()*LATE.hp)*(rule().ehp||1)*(elite?5:1);
  const f={id:G.nid++,type,elite:!!elite,x:at?at.x+R(20,-20):G.p.x+Math.cos(a)*d,y:at?at.y+R(20,-20):G.p.y+Math.sin(a)*d,
   hp:b.hp*scale,r:b.r*(rule().size||1)*(elite?1.5:1),flash:0,cd:R(3,1),kx:0,ky:0,hit:0,vx:0,vy:0,dash:0,n:1,gold:type!=='boss'&&G.t>20&&Math.random()<.025};
- if(['devourer','eternal','crystal','reaper'].includes(type)){f.gold=false;f.elite=false;f.hp=b.hp*(1+Math.min(G.t/60,12)*.25)*(1+.08*(G.threat||0));f.r=b.r}
+ if(['devourer','eternal','crystal','reaper','omega'].includes(type)){f.gold=false;f.elite=false;f.hp=b.hp*(1+Math.min(G.t/60,12)*.25)*(1+.08*(G.threat||0));f.r=b.r}
  if(f.gold)f.hp*=2;
  if(inMaze()&&type!=='boss'&&(type==='mole'||G.t>45&&Math.random()<.12)){f.armor=f.armorMax=f.hp*.8;
   if(!G.metArmor){G.metArmor=true;say('NEW TRAIT: ARMORED. Break the steel shell first',4)}}
@@ -635,7 +636,8 @@ function spawn(type,at,elite){
  if(type==='anti'||G.t>75&&NOIR.includes(type)&&Math.random()<.08){f.noir=true;f.gold=false;if(!G.metNoir&&type!=='anti'){G.metNoir=true;say('NOIR: black skin, red eyes. It gets back up once',4)}}
  else if(G.t>90&&(type==='kin'||NOIR.includes(type))&&Math.random()<.06){f.diamond=true;f.hard=5;f.gold=false;if(!G.metDiamond){G.metDiamond=true;say('DIAMOND: five hits to crack its shell. Rich reward inside',4)}}
  if(['cannon','bulwark','shrinker','grower'].includes(type)){f.armor=0;f.gold=false}
- f.max=f.hp;f.cap={boss:.09,lord:.06,gambit:.022,devourer:.02,eternal:.014,anti:.09,reaper:.016,copycat:.09}[type];if(G.foes.length<320||['boss','lord','gambit','titan','multi','devourer','eternal','crystal','anti','reaper','copycat'].includes(type))G.foes.push(f);return f}
+ if(type==='omega'){omegaTraits(f);f.elite=false;f.gold=false}
+ f.max=f.hp;f.cap={boss:.09,lord:.06,gambit:.022,devourer:.02,eternal:.014,anti:.09,reaper:.016,copycat:.09,omega:.02}[type];if(G.foes.length<320||['boss','lord','gambit','titan','multi','devourer','eternal','crystal','anti','reaper','copycat','omega'].includes(type))G.foes.push(f);return f}
 function hurtFoe(f,d,kx=0,ky=0){
  if(f.hp<=0||f.ghost||f.rise>0)return;if(RULED[f.type]){f.flash=.04;return}if(f.shielded){f.flash=.04;return}
  if(f.type==='lamp'&&dist(G.p,f)>LIGHT){f.flash=.04;return}
@@ -648,6 +650,7 @@ function hurtFoe(f,d,kx=0,ky=0){
  if(f.type==='cannon')d=f.hp+1;
  if(f.type==='shrinker')d=f.max/14+.01;
  if(f.type==='grower')f.r=Math.min(64,f.r+1.1);
+ if(f.type==='omega'){if(f.stone>0||f.wisp>0){f.flash=.04;return}if(f.wall>0&&(kx||ky)&&Math.cos(Math.atan2(-ky,-kx)-f.face)>.5){f.flash=.04;return}if(f.guardT>0)d*=.5}
  if(f.hard>0){f.hard--;f.flash=.08;f.kx+=kx*.3;f.ky+=ky*.3;snd('armor',.25,1.9);if(!f.hard){burst(f.x,f.y,'#bff4ff',18);snd('armor',.7,1.4)}return}
  if(f.armor>0){f.armor-=d;if(f.armor<=0){burst(f.x,f.y,'#cfd8e3',14);snd('armor',.35,1.2)}}else f.hp-=d;f.flash=.08;const k=(f.type==='boss'||BIG[f.type]?.05:f.type==='titan'?.3:1)*(rule().kb||1);f.kx+=kx*k;f.ky+=ky*k;
  if(G.txt.length<50)G.txt.push({x:f.x+R(8,-8),y:f.y-f.r,s:Math.round(d),t:.5,c:crit?'#ffd166':'#fff'});
@@ -789,6 +792,107 @@ function drawKin(f,p){
  else if(k===8){x.beginPath();x.moveTo(f.x-r*.6,f.y-r*.4);x.lineTo(f.x,f.y+r*.1);x.lineTo(f.x+r*.6,f.y-r*.4);x.stroke()}else{x.beginPath();x.arc(f.x,f.y,r*.35,0,TAU);x.stroke();x.beginPath();x.arc(f.x,f.y,r*.7,-.7,.7);x.stroke()}
  if(k!==0&&k!==6){x.fillStyle='#fff';circle(f.x-r*.3,f.y-r*.35,2);x.fill();circle(f.x+r*.3,f.y-r*.35,2);x.fill()}
  x.globalAlpha=al;x.fillStyle=f.col}
+/* THE OMEGA: every enemy's power in one. STANDING RULE: a new enemy type gets an entry in POWERS
+   (name shown, then what it does each frame), and a new trait goes into omegaTraits. ee-test/om.js fails if one is missing. */
+const om=(f,k,dt,every)=>{f.t[k]=(f.t[k]??Math.random()*every*.5+.3)-dt;if(f.t[k]<=0){f.t[k]=every;return true}return false};
+const omShot=(f,a,v,r,dm)=>bullet(f,a,v,r,dm);
+const omRing=(f,n,v,r=6,dm=8)=>{for(let i=0;i<n;i++)omShot(f,i*TAU/n+G.ang,v,r,dm)};
+const omMake=(f,type,n,max)=>{if(G.foes.length>240||G.foes.filter(o=>o.type===type&&o.hp>0).length>=max)return[];const out=[];for(let i=0;i<n;i++){const k=spawn(type,{x:f.x+R(70,-70),y:f.y+R(70,-70)});k.gold=false;out.push(k)}return out};
+const omRush=(f,k,c,dt,every,speed,range)=>{if(c.d<range&&om(f,k,dt,every)){f.go=.45;f.gx=c.ux;f.gy=c.uy;f.gs=speed;snd('dash',.4,1.2)}};
+const omPull=(c,k)=>{const p=G.p;if(G.dashT>0)return;p.x+=c.dx/c.d*k;p.y+=c.dy/c.d*k;if(walled())push(p,13)};
+const omHurt=n=>damage(n);
+const POWERS={
+ grunt:['Grunt',(f,c)=>{}],runner:['Runner',(f,c)=>{c.sp*=1.5}],tank:['Tank',(f,c)=>{f.guardT=.1}],
+ shooter:['Shooter',(f,c,dt)=>{if(om(f,'sh',dt,1.6))omShot(f,c.a,180,6,9)}],
+ splitter:['Splitter',(f,c,dt)=>{if(om(f,'sp',dt,5))omMake(f,'splitter',1,4)}],
+ dasher:['Dasher',(f,c,dt)=>omRush(f,'da',c,dt,2.2,400,320)],
+ phantom:['Phantom',(f,c,dt)=>{if(om(f,'ph',dt,4)){const a=R(TAU);burst(f.x,f.y,'#c9d6ff',8);f.x=G.p.x+Math.cos(a)*160;f.y=G.p.y+Math.sin(a)*160;f.wisp=.8}}],
+ mole:['Mole',(f,c,dt)=>{if(c.d>300&&om(f,'mo',dt,3)){f.x+=c.ux*120;f.y+=c.uy*120;burst(f.x,f.y,'#c58b5c',10)}}],
+ cell:['Cell',(f,c,dt)=>{if(f.flash<-1.5)f.hp=Math.min(f.max,f.hp+f.max*.012*dt)}],
+ multi:['Multicell',(f,c,dt)=>{if(om(f,'mu',dt,2.6))for(let i=-1;i<=1;i++)omShot(f,c.a+i*.28,175,7,9)}],
+ summoner:['Summoner',(f,c,dt)=>{if(om(f,'su',dt,4))omMake(f,'runner',3,14)}],
+ leech:['Leech',(f,c,dt)=>{if(c.d<110){G.p.hp-=3*dt;f.hp=Math.min(f.max,f.hp+f.max*.008*dt);f.tie=.1;checkDead()}}],
+ mini:['Mini',(f,c,dt)=>{if(om(f,'mi',dt,4.5))omMake(f,'mini',3,10)}],
+ titan:['Titan',(f,c,dt)=>{if(f.slamT>0){f.slamT-=dt;c.sp=0;if(f.slamT<=0){G.shake=.3;G.fx.push({x:f.x,y:f.y,ring:130,t:.3,c:'#ff5a3c'});snd('mine',.8,.45);if(c.d<130)omHurt(15)}}else if(c.d<150&&om(f,'ti',dt,3.5))f.slamT=.9}],
+ lord:['Lord beams',(f,c,dt)=>{if(f.fire>0){f.fire-=dt;c.sp=0;f.rot=f.aim+f.side*(.5-f.fire/LORD.fire);if(lordBeams(f).some(b=>onBeam(b,G.p,11)))omHurt(18)}else if(f.charge>0){f.charge-=dt;c.sp=0;if(f.charge<=0){f.fire=LORD.fire;snd('zap',.8,.35)}}else if(c.d<520&&om(f,'lo',dt,5.5)){f.charge=1.1;f.aim=c.a;f.side=Math.random()<.5?1:-1;f.rot=f.aim-f.side*.5;snd('bell',.5,1.8)}}],
+ medic:['Medic',(f,c,dt)=>{if(om(f,'me',dt,1))for(const o of G.foes)if(o!==f&&o.hp>0&&o.hp<o.max&&!BIG[o.type]&&o.type!=='boss'&&dist(o,f)<180)o.hp=Math.min(o.max,o.hp+o.max*.1)}],
+ sniper:['Sniper',(f,c,dt)=>{if(f.aimT>0){f.aimT-=dt;if(f.aimT>.3)f.snipe=Math.atan2(G.p.y+(G.p.vy||0)*c.d/850-f.y,G.p.x+(G.p.vx||0)*c.d/850-f.x);if(f.aimT<=0){omShot(f,f.snipe,850,6,14);snd('zap',.4,.6)}}else if(om(f,'sn',dt,3.5)){f.aimT=1.1;f.snipe=c.a}}],
+ trapper:['Trapper',(f,c,dt)=>{if(om(f,'tr',dt,4)&&(G.snares||=[]).length<8){G.snares.push({trap:1,x:G.p.x+(G.p.vx||0)*.9,y:G.p.y+(G.p.vy||0)*.9,arm:.9,t:5});snd('gem',.3,.5)}}],
+ pawn:['Pawn',(f,c)=>{c.sp*=f.clock%.8<.45?1.8:.2}],
+ knight:['Knight',(f,c,dt)=>{if(f.hopT>0){f.hopT-=dt;c.sp=0;if(f.hopT<=0){f.x=f.tx;f.y=f.ty;snd('mine',.35,1.3);burst(f.x,f.y,'#ffe9b0',10);if(dist(f,G.p)<60)omHurt(13)}}else if(om(f,'kn',dt,3.2)){const k=()=>Math.random()<.5?1:-1,L=Math.random()<.5;f.tx=G.p.x+(L?44:22)*k();f.ty=G.p.y+(L?22:44)*k();f.hopT=.8}}],
+ rook:['Rook',(f,c,dt)=>{if(c.d<420&&om(f,'ro',dt,3.5)){f.go=.6;f.gs=450;if(Math.abs(c.dx)>Math.abs(c.dy)){f.gx=-Math.sign(c.dx);f.gy=0}else{f.gx=0;f.gy=-Math.sign(c.dy)}}}],
+ bishop:['Bishop',(f,c,dt)=>{if(om(f,'bi',dt,2.8))for(let i=0;i<4;i++)omShot(f,Math.PI/4+i*TAU/4,190,7,9)}],
+ gambit:['Gambit mind',(f,c,dt)=>{if(om(f,'ga',dt,2)){const t=c.d/230;omShot(f,Math.atan2(G.p.y+(G.p.vy||0)*t-f.y,G.p.x+(G.p.vx||0)*t-f.x),230,7,10)}}],
+ illusioner:['Illusioner',(f,c,dt)=>{if(om(f,'il',dt,6))for(const k of omMake(f,'illusioner',3,9)){k.fake=true;k.hp=k.max=1;k.armor=0}}],
+ camo:['Camouflage',(f,c)=>{if(c.d>150&&f.flash<-1)f.hidT=.1}],
+ rewinder:['Rewinder',(f,c,dt)=>{if(om(f,'rw',dt,5)){if(f.past)f.hp=Math.min(f.max,Math.max(f.hp,Math.min(f.past,f.hp+f.max*.04)));f.past=f.hp;burst(f.x,f.y,'#ffd9a0',10)}}],
+ thief:['Thief',(f,c,dt)=>{for(const g of G.gems)if(g.k==='xp'&&!g.got&&!g.pull&&dist(g,f)<90){g.got=true;f.stash=(f.stash||0)+g.v}}],
+ architect:['Architect',(f,c,dt)=>{if(c.d<520&&om(f,'ar',dt,9))buildWalls()}],
+ doodler:['Doodler',(f,c,dt)=>{if(om(f,'do',dt,3))for(const k of omMake(f,'scribble',1,10))k.born=1.3}],
+ scribble:['Scribble',(f,c)=>{const w=Math.sin(f.clock*11)*.6,t=c.ux;c.ux+=-c.uy*w;c.uy+=t*w}],
+ animation:['Animation',(f,c,dt)=>{if(om(f,'an',dt,2.4))omRing(f,10,150,6,8)}],
+ devourer:['Devourer',(f,c,dt)=>{if(f.clock%5<1.6&&c.d<360){c.sp=0;omPull(c,-90*dt)}}],
+ eternal:['Meteors',(f,c,dt)=>{if(om(f,'et',dt,2.4))G.bad.push({x:G.p.x+R(90,-90),y:G.p.y+R(90,-90),fuse:1.2,r:55,dm:14})}],
+ crystal:['Crystals',(f,c,dt)=>{f.orb=.1;const q=f.r+55;for(let i=0;i<3;i++){const a=G.ang*2+i*TAU/3;if(Math.hypot(f.x+Math.cos(a)*q-G.p.x,f.y+Math.sin(a)*q-G.p.y)<18)omHurt(9)}}],
+ mimic:['Mimic',(f,c)=>{if(G.dashT>0&&!(f.go>0)){f.go=.3;f.gx=c.ux;f.gy=c.uy;f.gs=430}}],
+ lamp:['Lamp',(f,c,dt)=>{if(f.glow>0){f.glow-=dt;if(f.glow<=0){G.fx.push({x:f.x,y:f.y,ring:170,t:.4,c:'#ffd27a'});snd('nova',.6,1.2);if(c.d<170)omHurt(12)}}else if(om(f,'la',dt,4.5))f.glow=1}],
+ anti:['Anti',(f,c)=>{const v=Math.hypot(G.p.vx||0,G.p.vy||0);if(v<20)c.sp*=2;else{c.ux=-(G.p.vx||0)/v*.5+c.ux*.6;c.uy=-(G.p.vy||0)/v*.5+c.uy*.6}}],
+ reaper:['Reaper ring',(f,c,dt)=>{if(f.ringT>0){f.ringT-=dt;c.sp=0;if(f.ringT<=0){snd('knife',.8,.6);if(f.near?c.d<150:c.d>150&&c.d<420)omHurt(18)}}else if(c.d<400&&om(f,'re',dt,6)){f.ringT=1.3;f.near=Math.random()<.5;say(f.near?'OMEGA: step away!':'OMEGA: get close!',1.3)}}],
+ root:['Root',(f,c,dt)=>{if(om(f,'rt',dt,3))for(let i=1;i<=4;i++)G.bad.push({x:f.x+c.ux*i*60,y:f.y+c.uy*i*60,fuse:.5+i*.2,r:26,dm:10})}],
+ shark:['Shark',(f,c)=>{c.sp*=1.35;f.kx*=.5;f.ky*=.5}],
+ statue:['Statue',(f,c)=>{if(f.clock%5>3.8){c.sp=0;f.stone=.1}}],
+ loner:['Loner',(f,c,dt)=>{if(!G.foes.some(o=>o!==f&&o.hp>0&&dist(o,f)<150))c.sp*=1.4}],
+ shy:['Shy',(f,c)=>{if(c.d<130){c.ux=-c.ux;c.uy=-c.uy}}],
+ copycat:['Copycat',(f,c,dt)=>{const n=Object.keys(G.w).length;if(om(f,'co',dt,1.8))for(let i=0;i<Math.max(1,Math.min(4,n));i++)omShot(f,c.a+(i-(n-1)/2)*.18,210,5,7)}],
+ cannon:['Glass Cannon',(f,c,dt)=>{if(f.load>0){f.load-=dt;c.sp=0;if(f.load>.4)f.cang=c.a;if(f.load<=0){omShot(f,f.cang,330,16,26);snd('crash',.7,.7)}}else if(om(f,'ca',dt,4.5)){f.load=1.3;f.cang=c.a}}],
+ bulwark:['Bulwark',(f,c,dt)=>{if(c.d<f.r+18)omPull(c,190*dt)}],
+ shrinker:['Shrinker',(f,c)=>{c.sp*=1+1.2*(1-f.hp/f.max)}],
+ grower:['Grower',(f,c)=>{f.swell=1+.5*(1-f.hp/f.max)}],
+ magnet:['Magnet',(f,c,dt)=>{const push_=f.clock%8>=4.5;if(c.d<330)omPull(c,(push_?150:-90)*(1-c.d/420)*dt);for(const q of G.shots){const ax=f.x-q.x,ay=f.y-q.y,l=Math.hypot(ax,ay);if(l<230&&l>1){const k=(push_?-2200:1200)*(1-l/260)*dt;q.vx+=ax/l*k;q.vy+=ay/l*k}}}],
+ blackhole:['Black Hole',(f,c,dt)=>{if(c.d<260)omPull(c,-70*dt);for(const q of G.shots)if(Math.hypot(f.x-q.x,f.y-q.y)<f.r+20&&Math.random()<6*dt)q.t=0}],
+ smudge:['Smudge',(f,c,dt)=>{if(om(f,'sm',dt,.2)){(G.ooze||=[]).push({x:f.x,y:f.y,t:6});if(G.ooze.length>260)G.ooze.shift()}}],
+ dawdler:['Dawdler',(f,c)=>{f.kx=f.ky=0}],
+ stinger:['Stinger',(f,c,dt)=>{if(c.d<230&&om(f,'st',dt,3)){f.go=.55;f.gs=360;f.gx=c.ux;f.gy=c.uy;snd('dash',.5,1.6)}}],
+ kin:['The Hundred',(f,c,dt)=>{const k=f.kt??={c:0,m:0,k:0,t:0};k.t-=dt;if(k.t<=0){k.t=3;k.m=Math.random()*10|0;k.k=pick([0,3,7,9])}Object.assign(k,{x:f.x,y:f.y,r:f.r,child:false,col:'#fff'});[c.ux,c.uy,c.sp]=kinThink(k,dt,c.d,c.ux,c.uy,c.sp,G.p);f.x=k.x;f.y=k.y}],
+ grudge:['Grudge',(f,c)=>{f.rage=Math.min(30,Math.max(0,(G.miss||0)-(f.base??=(G.miss||0))));c.sp+=f.rage*3}],
+ reproducer:['Reproducer',(f,c,dt)=>{if(om(f,'rp',dt,5))omMake(f,'reproducer',1,8)}],
+ shield:['Shield',(f,c,dt)=>{f.face=turnTo(f.face??c.a+Math.PI,c.a,.8*dt);f.wall=.1}],
+ bomber:['Bomber',(f,c,dt)=>{if(om(f,'bo',dt,3))G.bad.push({x:f.x,y:f.y,fuse:1.1,r:80,dm:13})}],
+ cube:['Cube',(f,c)=>{c.sp*=1.1}],sphere:['Sphere',(f,c)=>{c.sp*=1.4}],
+ pyramid:['Pyramid',(f,c,dt)=>omRush(f,'py',c,dt,3,420,300)],octa:['Octa',(f,c,dt)=>{if(om(f,'oc',dt,2.2))omShot(f,c.a,170,7,9)}],
+ boss:['Boss burst',(f,c,dt)=>{if(om(f,'bs',dt,4)){omRing(f,18,165,8,11);snd('crash',.5,.7)}}]
+};
+function omegaTraits(f){ // every trait, on all the time
+ f.noir=true;f.risen=false; /* NOIR: gets back up once */
+ f.diamond=true;f.hard=5;  /* DIAMOND: crystal shell, renewed each time its powers change */
+}
+function omega(f,dt,d){
+ const p=G.p,dx=p.x-f.x,dy=p.y-f.y;f.t??={};f.clock=(f.clock||0)+dt;
+ if(!f.deck||(f.swap-=dt)<=0){if(!f.queue||f.queue.length<3){const q=Object.keys(POWERS);for(let i=q.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[q[i],q[j]]=[q[j],q[i]]}f.queue=q}
+  if(f.deck){f.hard=5;burst(f.x,f.y,'#fff',20);snd('bell',.5,1.4)}f.deck=f.queue.splice(-3);f.swap=7;f.fire=f.charge=f.load=f.ringT=f.hopT=f.slamT=f.aimT=f.glow=0;f.swell=1;f.rage=0}
+ f.guardT-=dt;f.hidT-=dt;f.wisp-=dt;f.stone-=dt;f.wall-=dt;f.orb-=dt;f.tie-=dt;f.hid=f.hidT>0;
+ const c={d,dx,dy,a:Math.atan2(dy,dx),ux:dx/d,uy:dy/d,sp:TYPES.omega.sp*(rule().fast||1)*1.18};
+ for(const k of f.deck){POWERS[k][1](f,c,dt);if(mode!=='play')return}
+ if(f.go>0){f.go-=dt;c.ux=f.gx;c.uy=f.gy;c.sp=f.gs}
+ f.r=(30+(f.rage||0)*.4)*(f.swell||1);
+ f.x+=c.ux*c.sp*dt+f.kx*dt*6;f.y+=c.uy*c.sp*dt+f.ky*dt*6;f.kx*=.85;f.ky*=.85;if(walled())push(f,f.r);
+ if(d<f.r+10)damage(13*(f.swell||1))}
+function omegaArrives(){
+ if(G.t<(G.omegaAt??240)||G.foes.some(f=>f.type==='omega'))return;G.omegaAt=G.t+150;spawn('omega');say('THE OMEGA: every power there is, three at a time',5);snd('warn',1,.5);G.shake=.5}
+function drawOmega(f,p){
+ const r=f.r,al=x.globalAlpha;if(f.wisp>0||f.stone>0)x.globalAlpha=al*(f.wisp>0?.35:1);
+ if(f.charge>0||f.fire>0)for(const q of lordBeams(f))drawBeam(q,f.fire>0);
+ if(f.load>0){x.strokeStyle='#bfefff66';x.lineWidth=2+(1.3-f.load)*18;x.beginPath();x.moveTo(f.x,f.y);x.lineTo(f.x+Math.cos(f.cang)*520,f.y+Math.sin(f.cang)*520);x.stroke()}
+ if(f.aimT>0){x.strokeStyle=f.aimT>.3?'#ff5ad066':'#fff';x.lineWidth=2;x.beginPath();x.moveTo(f.x,f.y);x.lineTo(f.x+Math.cos(f.snipe)*700,f.y+Math.sin(f.snipe)*700);x.stroke()}
+ const ring=(q,col,w=3)=>{x.strokeStyle=col;x.lineWidth=w;circle(f.x,f.y,q);x.stroke()};
+ if(f.slamT>0)ring(130,'#ff5a3c',2);if(f.glow>0)ring(170,'#ffd27a',2);if(f.ringT>0){if(f.near)ring(150,'#c04bff',4);else{ring(150,'#c04bff',4);ring(420,'#c04bff',4)}}
+ if(f.hopT>0){x.strokeStyle='#ff5d5d';x.lineWidth=2;circle(f.tx,f.ty,60);x.stroke()}
+ x.fillStyle=f.flash>0?'#fff':f.stone>0?'#a8a8b0':'#101018';shape(f.x,f.y,r,10,G.ang*.4);x.fill();
+ for(let i=0;i<10;i++){const a=G.ang*.4+i*TAU/10;x.fillStyle=`hsl(${(i*36+G.ang*60)%360},95%,62%)`;circle(f.x+Math.cos(a)*r*1.12,f.y+Math.sin(a)*r*1.12,r*.14);x.fill()}
+ x.fillStyle='#fff';x.font=`bold ${r}px system-ui,sans-serif`;x.textAlign='center';x.fillText('\u03a9',f.x,f.y+r*.36);
+ if(f.wall>0){x.strokeStyle='#dbe7ff';x.lineWidth=5;x.beginPath();x.arc(f.x,f.y,r*1.35,f.face-1.05,f.face+1.05);x.stroke()}
+ if(f.orb>0)for(let i=0;i<3;i++){const a=G.ang*2+i*TAU/3;x.fillStyle='#7df9ff';shape(f.x+Math.cos(a)*(r+55),f.y+Math.sin(a)*(r+55),13,4,a);x.fill()}
+ x.globalAlpha=al;if(f.deck){x.font='bold 11px system-ui,sans-serif';x.textAlign='center';x.fillStyle='#e8fdff';x.fillText(f.deck.map(k=>POWERS[k][0]).join('  ·  '),f.x,f.y-r*1.5-14)}}
 function update(dt){
  const p=G.p,h=hero();G.t+=dt;G.ang+=dt;p.inv-=dt;G.banT-=dt;G.shake-=dt;
  if((G.comboT-=dt)<=0)G.combo=0;
@@ -806,7 +910,7 @@ function update(dt){
  if(G.walls){for(const w of G.walls){w.arm-=dt;w.t-=dt}G.walls=G.walls.filter(w=>w.t>0)}
  p.hp=Math.min(p.max,p.hp+(.6+.6*P('regen'))*dt);
 
- longArrivals(dt);kinArrive();
+ longArrivals(dt);kinArrive();omegaArrives();
  if(G.t>=(G.reaperAt??480)){G.reaperAt=G.t+30;if(!G.foes.some(f=>f.type==='reaper')){spawn('reaper');say('THE REAPER HAS COME FOR YOU',4);snd('warn',1,.4);G.shake=.5}}
  // spawning
  G.spawn-=dt;
@@ -974,6 +1078,7 @@ function update(dt){
    else if(f.charge>0){f.charge-=dt;sp=0;if(f.charge<=0){f.fire=LORD.fire;snd('zap',.8,.35);snd('nova',.7,.5);G.shake=.25}}
    else{f.rot=turnTo(f.rot,Math.PI/2,2*dt);f.beam=(f.beam??2)-dt;
     if(f.beam<=0&&d<520){f.beam=5.5;f.charge=LORD.charge;f.aim=Math.atan2(dy,dx);f.side=Math.random()<.5?1:-1;f.rot=f.aim-f.side*.5;snd('bell',.5,1.8)}}}
+  if(f.type==='omega'){omega(f,dt,d);if(mode!=='play')return;continue}
   if(f.type==='gambit'){gambit(f,dt,d);if(mode!=='play')return;continue}
   if(f.type==='reaper'){reaper(f,dt,d);if(mode!=='play')return;continue}
   if(RULED[f.type]){ruled(f,dt,d);if(mode!=='play')return;continue}
@@ -1127,7 +1232,7 @@ function checkQuests(){
 
 /* ---------- menus ---------- */
 const TIERS=[
- ['S','#ff4d6d',[['The Gambit','#b98bff','World 4: change your habits, save your dash, do not rush it when it staggers'],['The Reaper','#c04bff','Late game: stand close or far when the ring shows, and strike when it leans on its scythe'],['Bosses','#ff3b6b','Learn each attack pattern and dash through the gaps'],['The Lord','#ff4a50','Get out of the way of its two sweeping beams'],['Multicellular','#ff7ad9','Shoot its parts off, then clear the small cells']]],
+ ['S','#ff4d6d',[['The Gambit','#b98bff','World 4: change your habits, save your dash, do not rush it when it staggers'],['The Omega','#e8fdff','Every power and trait of every enemy, three at a time, changing every few seconds'],['The Reaper','#c04bff','Late game: stand close or far when the ring shows, and strike when it leans on its scythe'],['Bosses','#ff3b6b','Learn each attack pattern and dash through the gaps'],['The Lord','#ff4a50','Get out of the way of its two sweeping beams'],['Multicellular','#ff7ad9','Shoot its parts off, then clear the small cells']]],
  ['A','#ff9f1c',[['Anti','#ff1f2d','Your dark twin: it goes the opposite way, and rushes you when you stop'],['The Lamp','#ffd27a','Step into its light to put it out, and leave before it flashes'],['The Root','#4fbf4a','Never moves. Watch the ground, and step back when it shuts'],['Medic','#6dff9a','Heals its friends, so reach it first'],['Sniper','#ff5ad0','Change direction just before the line turns white'],['Thief','#c0c4d0','Takes your best weapon, so hunt it down'],['Illusioner','#8affff','The real one is solid; the fakes flicker'],['Rewinder','#ffd9a0','Dash at it while its clock spins'],['Architect','#d9885a','Leave by the open side'],['Titan','#ff6a5c','Leave the circle before it stomps'],['Animation','#4cc9f0','Keeps changing shape; hit it when it is not a square'],['Summoner','#c77dff','Hunt it first, or the field fills up'],['Shield Bearer','#8fa8d8','Shots bounce off the front, so get around it'],['Cell','#6dffb8','Kill cells before they clump, grow and divide']]],
  ['B','#ffd166',[['Mimic','#d98a3d','A treasure that twitches is not treasure'],['Copycat','#ffa94d','Walks your path and copies your shots, so do not double back'],['Shark','#4f9dd6','Dies if it stops: dash into it, or lure it onto a mine or wall'],['Statue','#a8a8b0','Dies if it moves: dash into it'],['Loner','#8b7bff','Dies when left alone: clear its friends'],['Shy','#ff9ecf','Dies if you stay close to it'],['Glass Cannon','#bfefff','One hit breaks it; step off its line before it fires'],['Grower','#e0568a','Each hit makes it bigger and heavier; get clear when it swells'],['Magnet','#e23b4e','Red pulls you and your shots in, blue pushes both away; hoards your XP'],['Black Hole','#7a3dff','Swallows shots and enemies; feed it until it collapses'],['Smudge','#9bd13c','Leaves a burning trail wherever it moves'],['Dawdler','#c9b08a','A slow runner that cannot be pushed back'],['Stinger','#ffd11a','Dives for one heavy sting and dies doing it'],['Grudge','#b23a48','Grows bigger and faster with every shot you miss'],['Reproducer','#3ddc84','Makes a copy of itself every few seconds; kill it early'],['Trapper','#ffcf4d','Its snares cage you on the spot; dash to break out'],['Rook','#f1e9d2','World 4: charges in a straight line'],['Knight','#f1e9d2','World 4: leave the red circle before it lands'],['Camouflager','#7a9a5a','Nearly invisible until close; watch the shimmer'],['The Doodler','#ffffff','Draws Scribbles; rub them out before they wake'],['Leech','#9dff3d','Dash to shake it off'],['Bomber','#ffb13d','Step back when it flashes, or pop it in a crowd'],['Phantom','#c9d6ff','Watch the faint shape to see where it returns'],['Dasher','#b57bff','Move sideways when it charges'],['Tank','#7ad7ff','Slow and tough, so keep your distance']]],
  ['C','#7cf5c4',[['Bulwark','#8fa0bd','Very tough and hurts little, but shoves you and soaks shots'],['Shrinker','#2fd3a8','Each hit makes it smaller and faster'],['Splitter','#4cc9f0','Breaks into three Runners'],['Shooter','#8dff6a','Close in, or weave between its shots'],['Bishop','#f1e9d2','World 4: shoots along the diagonals'],['Octahedron','#3dd9ff','World 3: shoots from range']]],
@@ -1280,6 +1385,7 @@ function draw(){
   if(f.gold){x.shadowColor='#ffd700';x.shadowBlur=18}
   x.fillStyle=f.flash>0?'#fff':foeCol(f);
   if(f.noir){x.shadowColor='#ff1f2d';x.shadowBlur=16}
+  if(f.type==='omega')x.shadowBlur=22;
   if(f.type==='cell'){const w=f.r*(1+.08*Math.sin(G.ang*6+f.id));circle(f.x,f.y,w);x.globalAlpha=.6;x.fill();x.globalAlpha=1;x.strokeStyle=x.fillStyle;x.lineWidth=2.5;x.stroke();
    if(f.age>12){x.strokeStyle=f.wind>0&&(f.wind*14|0)%2?'#fff':'#ff4d4d';x.lineWidth=f.wind>0?5:2;circle(f.x,f.y,w+4);x.stroke()}
    for(let i=0;i<f.n;i++){const a=G.ang+i*TAU/f.n,q=f.n>1?f.r*.5:0;x.fillStyle=f.food>0?'#4cc9f0':'#0d3b2a';circle(f.x+Math.cos(a)*q,f.y+Math.sin(a)*q,3.5);x.fill()}}
@@ -1311,6 +1417,7 @@ function draw(){
   else if(f.type==='mimic')drawMimic(f,p);
   else if(f.type==='anti')drawAnti(f,p);
   else if(f.type==='root')drawRoot(f);
+  else if(f.type==='omega')drawOmega(f,p);
   else if(f.type==='reproducer'){const g=Math.min(1,(f.grow||0)/6),r=f.r,col=x.fillStyle,a=f.id%6;if(g>.55){const q=(g-.55)/.45;circle(f.x+Math.cos(a)*r*q*1.2,f.y+Math.sin(a)*r*q*1.2,r*(.35+.55*q));x.fill()}circle(f.x,f.y,r*(1+.04*Math.sin(G.ang*5+f.id)));x.fill();x.strokeStyle='#eafff2';x.lineWidth=g>.8&&(G.ang*10|0)%2?3:1.5;x.stroke();x.fillStyle='#0b3d22';circle(f.x-r*.25,f.y,r*.24);x.fill();circle(f.x+r*.35,f.y,r*.16*(.4+g));x.fill();x.fillStyle=col}
   else if(f.type==='kin')drawKin(f,p);
   else if(f.type==='grudge'){const r=f.r,col=x.fillStyle;x.beginPath();for(let i=0;i<20;i++){const b=i*TAU/20,q=i%2?r:r*(1.12+(f.rage||0)/80);x.lineTo(f.x+Math.cos(b)*q,f.y+Math.sin(b)*q)}x.closePath();x.fill();x.strokeStyle='#1c0508';x.lineWidth=3;x.beginPath();x.moveTo(f.x-r*.6,f.y-r*.5);x.lineTo(f.x-r*.1,f.y-r*.2);x.moveTo(f.x+r*.6,f.y-r*.5);x.lineTo(f.x+r*.1,f.y-r*.2);x.moveTo(f.x-r*.4,f.y+r*.45);x.lineTo(f.x+r*.4,f.y+r*.45);x.stroke();x.fillStyle='#ffd166';circle(f.x-r*.3,f.y-r*.1,r*.11);x.fill();circle(f.x+r*.3,f.y-r*.1,r*.11);x.fill();x.fillStyle=col}
@@ -1382,7 +1489,7 @@ function draw(){
   if(f.noir&&f.type!=='anti'&&!f.ghost){x.strokeStyle='#ff1f2d';x.lineWidth=f.rise>0?4:1.5;circle(f.x,f.y,f.r*(f.rise>0?1+f.rise:1.05));x.stroke();x.fillStyle='#ff1f2d';for(const k of[-1,1]){circle(f.x+k*f.r*.33,f.y-f.r*.12,Math.max(1.8,f.r*.15));x.fill()}}
   x.globalAlpha=1;
   if(f.armor>0&&!f.hid&&!f.sleep){x.strokeStyle='#cfd8e3';x.lineWidth=2+3*f.armor/f.armorMax;shape(f.x,f.y,f.r+5,8,.4);x.stroke()}
-  if(!f.sleep&&f.elite||f.n>=4||f.type==='lamp'||f.type==='reproducer'||f.type==='kin'||f.type==='grudge'||f.type==='stinger'||f.type==='blackhole'||f.type==='smudge'||f.type==='dawdler'||f.type==='magnet'||f.type==='bulwark'||f.type==='shrinker'||f.type==='grower'||f.type==='root'||f.type==='copycat'||f.type==='anti'||f.type==='mimic'&&!f.sleep||f.type==='doodler'||f.type==='animation'||f.type==='thief'||f.type==='rewinder'||f.type==='architect'||f.type==='medic'||f.type==='multi'||f.type==='summoner'||f.type==='titan'){x.fillStyle='#000';x.fillRect(f.x-f.r,f.y-f.r-10,f.r*2,5);x.fillStyle='#ff5d8f';x.fillRect(f.x-f.r,f.y-f.r-10,f.r*2*f.hp/f.max,5);
+  if(!f.sleep&&f.elite||f.n>=4||f.type==='lamp'||f.type==='omega'||f.type==='reproducer'||f.type==='kin'||f.type==='grudge'||f.type==='stinger'||f.type==='blackhole'||f.type==='smudge'||f.type==='dawdler'||f.type==='magnet'||f.type==='bulwark'||f.type==='shrinker'||f.type==='grower'||f.type==='root'||f.type==='copycat'||f.type==='anti'||f.type==='mimic'&&!f.sleep||f.type==='doodler'||f.type==='animation'||f.type==='thief'||f.type==='rewinder'||f.type==='architect'||f.type==='medic'||f.type==='multi'||f.type==='summoner'||f.type==='titan'){x.fillStyle='#000';x.fillRect(f.x-f.r,f.y-f.r-10,f.r*2,5);x.fillStyle='#ff5d8f';x.fillRect(f.x-f.r,f.y-f.r-10,f.r*2*f.hp/f.max,5);
    if(f.type==='boss'){x.fillStyle='#fff';x.font='bold 12px sans-serif';x.textAlign='center';x.fillText(BOSSES[f.kind||0].n,f.x,f.y-f.r-16)}}}
  for(const b of G.bad)if(b.fuse===undefined){x.fillStyle='#ff5d5d';circle(b.x,b.y,b.r);x.fill();x.fillStyle='#fff';circle(b.x,b.y,b.r*.4);x.fill()}
  x.fillStyle='#fff3b0';for(const z of G.ooze||[]){x.fillStyle=`rgba(155,209,60,${Math.min(.4,z.t/8)})`;circle(z.x,z.y,13);x.fill()}
@@ -1453,7 +1560,7 @@ function hud(){
  label(`${G.kills} kills`,18,86,12,'#dde');label(`+${G.shards} shards`,pw,86,12,'#ffd166','right',iw0*.55);
  let y=114;if(G.threat){label(`THREAT ${G.threat}`,12,y,13,'#ff5a5a');y+=18}if(G.lives){label(`Revives ${G.lives}`,12,y,12,'#7cf5c4');y+=18}if(is3D())label(`Rescued ${G.rescued||0}`,12,y,12,'#ffd166');
  // time, what comes next, and combo
- const boss=['eternal','devourer','reaper','boss','lord','gambit'].map(t=>G.foes.find(f=>f.type===t&&f.hp>0)).find(Boolean);
+ const boss=['omega','eternal','devourer','reaper','boss','lord','gambit'].map(t=>G.foes.find(f=>f.type===t&&f.hp>0)).find(Boolean);
  panel(W/2-40,14,80,30,10);label(fmt(G.t),W/2,36,19,'#fff','center');
  const next=isChess()?(G.t<300?`Gambit in ${fmt(300-G.t)}`:''):boss?.type!=='boss'?`Boss in ${fmt(Math.max(0,G.boss-G.t))}`:'';
  if(next)label(next,W/2,58,11,'#b6b6d0','center');
