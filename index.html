@@ -69,7 +69,8 @@ button:disabled{opacity:.5;cursor:default}
 'use strict';
 const cv=document.getElementById('c'),x=cv.getContext('2d'),ui=document.getElementById('ui'),pbtn=document.getElementById('pause');
 let W,H,DPR;
-function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR}
+let sharp=1.5;
+function resize(){DPR=Math.min(sharp,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR}
 addEventListener('resize',resize);resize();
 const R=(a=1,b=0)=>b+Math.random()*(a-b),pick=a=>a[Math.random()*a.length|0],TAU=Math.PI*2;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -80,7 +81,9 @@ const HEROES=[
  {id:'wisp',name:'Wisp',cost:120,col:'#4cc9f0',desc:'Fast and fragile. Starts with Lightning.',w:'zap',spd:1.3,hp:.7},
  {id:'golem',name:'Cinder Golem',cost:350,col:'#ff7b54',desc:'Tough and slow. Starts with Blades.',w:'orbit',spd:.85,hp:1.7},
  {id:'nyx',name:'Nyx',cost:900,col:'#b388ff',desc:'Huge damage, little health. Starts with Nova.',w:'nova',dmg:1.5,hp:.55},
- {id:'midas',name:'Midas',cost:2000,col:'#7cf5c4',desc:'Double shards. Starts with Mines.',w:'mine',gold:2}
+ {id:'midas',name:'Midas',cost:2000,col:'#7cf5c4',desc:'Double shards. Starts with Mines.',w:'mine',gold:2},
+ {id:'comet',name:'Comet',cost:1500,col:'#ff8ad8',desc:'Fastest of all. Starts with Nova.',w:'nova',spd:1.45,hp:.8},
+ {id:'warden',name:'Warden',cost:3000,col:'#9fb4ff',desc:'The toughest, with more damage. Starts with Lightning.',w:'zap',hp:2,dmg:1.2,spd:.9}
 ];
 const WEAPONS={
  bolt:['Bolts','Shoots the nearest foe'],orbit:['Blades','Spinning blades circle you'],
@@ -111,6 +114,39 @@ const QUESTS=[
  {k:'level',t:n=>`Reach level ${n}`,base:8,step:3},
  {k:'boss',t:n=>`Beat ${n} boss${n>1?'es':''} in one run`,base:1,step:1},
  {k:'combo',t:n=>`Get a ${n} kill combo`,base:25,step:20}];
+
+/* ---------- badges ---------- */
+const BADGES=[
+ ['first','First Spark','Defeat 1 foe',5,()=>G.kills>=1],
+ ['hundred','Crowd Clearer','Defeat 100 foes in one run',15,()=>G.kills>=100],
+ ['thousand','Army Breaker','Defeat 1000 foes in one run',80,()=>G.kills>=1000],
+ ['m3','Still Burning','Survive 3 minutes',15,()=>G.t>=180],
+ ['m10','Long Night','Survive 10 minutes',80,()=>G.t>=600],
+ ['m20','Endless','Survive 20 minutes',200,()=>G.t>=1200],
+ ['l15','Rising','Reach level 15',20,()=>G.lvl>=15],
+ ['l40','Blazing','Reach level 40',100,()=>G.lvl>=40],
+ ['c50','Chain Fire','50 kill combo',25,()=>G.maxCombo>=50],
+ ['c200','Wildfire','200 kill combo',100,()=>G.maxCombo>=200],
+ ['boss','Boss Breaker','Beat a boss',30,()=>G.bosses>=1],
+ ['boss5','Boss Collector','Beat 5 bosses in one run',120,()=>G.bosses>=5],
+ ['lord','Lord Slayer','Defeat The Lord',80,f=>f==='lord'],
+ ['reap','Death Cheated','Defeat The Reaper',150,f=>f==='reaper'],
+ ['omega','The Last Letter','Defeat The Omega',250,f=>f==='omega'],
+ ['gambit','Checkmate','Defeat The Gambit',200,f=>f==='gambit'],
+ ['queen','Hive Cleaner','Defeat The Hive Queen',150,f=>f==='queen'],
+ ['warlord','Fortress Taken','Defeat The Warlord',150,f=>f==='warlord'],
+ ['winter','Thaw','Defeat The Winter King',150,f=>f==='winterking'],
+ ['complex','Indigestion','Defeat The Complex',400,f=>f==='complex'],
+ ['out','Way Out','Burst out of The Complex',100,f=>f==='burst'],
+ ['elem','Four Winds','Defeat all four elementals in one run',120,()=>['pyro','tide','quake','gale'].every(t=>G.slain&&G.slain[t])],
+ ['noir','Night Hunter','Defeat a NOIR enemy twice over',20,f=>f==='noir'],
+ ['diamond','Gem Cracker','Defeat a DIAMOND enemy',20,f=>f==='diamond'],
+ ['gold','Gold Rush','Defeat a gold enemy',15,f=>f==='goldfoe'],
+ ['maze','Out of the Maze','Survive 5 minutes in World 2',60,()=>G.world===2&&G.t>=300],
+ ['dark','Night Eyes','Survive 5 minutes in World 5',60,()=>G.world===5&&G.t>=300],
+ ['grow','Giant','Grow to double size in World 8',60,()=>G.size>=2]];
+function badge(ev){if(!G)return;S.badges||={};for(const [k,name,,pay,test] of BADGES){if(S.badges[k]||!test(ev))continue;S.badges[k]=1;S.shards+=pay;save();say(`BADGE: ${name}  +${pay} shards`,3);snd('coin',.8)}}
+function badgeTick(dt){G.badgeT=(G.badgeT||0)-dt;if(G.badgeT<=0){G.badgeT=1;badge()}}
 
 /* ---------- save ---------- */
 const KEY='endless-ember-v1';
@@ -670,11 +706,12 @@ function kill(f){
  if(!f.cap&&NOIR.includes(f.type)&&!f.risen){G.graves=G.graves||[];G.graves.push({type:f.type,x:f.x,y:f.y});if(G.graves.length>10)G.graves.shift()}
  const b=TYPES[f.type];if(f.fake){burst(f.x,f.y,'#8affff',8);return}G.kills++;G.combo++;G.comboT=2.5;G.maxCombo=Math.max(G.maxCombo,G.combo);
  burst(f.x,f.y,foeCol(f),f.type==='boss'?60:7);snd('kill',.35,1+Math.min(G.combo,40)*.015);
+ (G.slain||={})[f.type]=1;badge(f.type);if(f.noir&&f.risen)badge('noir');if(f.diamond)badge('diamond');if(f.gold)badge('goldfoe');
  if(inMaze())push(f,22);
  G.gems.push({x:f.x,y:f.y,v:b.xp*(f.n||1)*(f.diamond?4:1)*(f.elite?6:1)*(rule().xp||1)+(f.food||0)*1.25,k:'xp'});
  if(f.gold){G.shards+=10;burst(f.x,f.y,'#ffd700',25);say('GOLD ENEMY! +10 shards',1.5);snd('coin',.7)}
  if(f.elite||f.n>=4||f.type==='boss'||f.type==='multi'||f.type==='titan'||f.type==='anti'||BIG[f.type])G.gems.push({x:f.x+20,y:f.y,k:'chest'});
- else if(Math.random()<.025)G.gems.push({x:f.x+12,y:f.y,k:pick(['heal','bomb','vac'])});
+ else if(Math.random()<.025)G.gems.push({x:f.x+12,y:f.y,k:pick(['heal','heal','bomb','bomb','vac','vac','star','clock'])});
  if(Math.random()<.12||G.ev==='gold')G.shards+=1;
  if(f.type==='cell'){const was=cellGen();G.cellDead=(G.cellDead||0)+1;if(cellGen()>was)say('CELLS EVOLVED: GENERATION '+cellGen(),3)}
  if(f.type==='cell'&&f.n>=3)for(let i=0;i<Math.min(4,f.n/2|0);i++){const kid=spawn('cell',f);kid.wait=3;kid.gold=false}
@@ -935,7 +972,7 @@ const BOSSW={5:['queen','THE HIVE QUEEN WAKES',"Queen"],6:['warlord','THE WARLOR
 function worldBossFalls(f){G.won=true;G.bosses++;G.shards+=200;save();G.shake=.8;G.bad=[];G.wbAt=G.t+240;say(`WORLD ${G.world} CONQUERED! +200 shards. It will be back`,6);snd('crash',1,.4)}
 const GROW=[['grunt','grunt','runner','cell','cell'],['grunt','runner','cell','tank','splitter','leech','phantom'],['tank','splitter','multi','titan','grower','shield','blobling'],['titan','multi','grower','blackhole','blobling','blobling','tank']];
 const worldPool={8:GROW[0],5:['grunt','grunt','runner','larva','larva','lurker','lurker','phantom','leech'],6:['grunt','grunt','grunt','runner','shield','tank','shooter','dasher'],7:['grunt','grunt','runner','frostling','frostling','frostling','yeti','tank']};
-function updateWorld(dt){const p=G.p;G.chill=(G.chill||0)-dt;G.openT=(G.openT||0)-dt;
+function updateWorld(dt){const p=G.p;G.stop=(G.stop||0)-dt;G.chill=(G.chill||0)-dt;G.openT=(G.openT||0)-dt;
  if(G.fires){for(const h of G.fires){h.t-=dt;if(h.wait>0)h.wait-=dt;else if(!(G.dashT>0)&&Math.hypot(p.x-h.x,p.y-h.y)<h.r)damage(6)}G.fires=G.fires.filter(h=>h.t>0)}
  if(G.world===8){G.size=Math.min(2.6,1+.05*(G.lvl-1));const tier=G.size<1.3?0:G.size<1.7?1:G.size<2.2?2:3;worldPool[8]=GROW[tier];if(tier>(G.tier||0)){G.tier=tier;say('YOU GROW. Bigger things notice you',3);snd('bell',.6,.5)}}
  if(G.world>4&&G.t>=(G.wbAt??300)&&!G.foes.some(f=>f.type===BOSSW[G.world][0])){G.wbAt=1e9;spawn(BOSSW[G.world][0]);say(BOSSW[G.world][1],4);snd('warn',1,.45);G.shake=.5}
@@ -975,7 +1012,7 @@ function updateBelly(dt){const p=G.p,B=G.belly,f=G.foes.find(q=>q.id===B.id&&q.h
  for(const a of B.acid){a.a+=a.w*dt;a.x=B.x+Math.cos(a.a)*a.d;a.y=B.y+Math.sin(a.a)*a.d;if(B.burn<=0&&!(G.dashT>0)&&Math.hypot(p.x-a.x,p.y-a.y)<28){B.burn=1;p.hp-=p.max*.09;G.shake=.2;snd('hurt',.8)}}
  for(const h of B.hearts)if(!h.c&&Math.hypot(p.x-h.x,p.y-h.y)<34){h.c=1;burst(h.x,h.y,'#ff2b6a',24);snd('kill',.9,.5)}
  for(const q of G.fx){q.t-=dt;if(q.vx){q.x+=q.vx*dt;q.y+=q.vy*dt}}G.fx=G.fx.filter(q=>q.t>0);
- if(B.hearts.every(h=>h.c)){f.hp-=f.max*.1;say('YOU BURST OUT. The Complex loses 100,000',4);snd('crash',1,.5);spitOut(f);if(f.hp<=0)kill(f);else G.shake=.8;return}
+ if(B.hearts.every(h=>h.c)){f.hp-=f.max*.1;say('YOU BURST OUT. The Complex loses 100,000',4);badge('burst');snd('crash',1,.5);spitOut(f);if(f.hp<=0)kill(f);else G.shake=.8;return}
  if(B.t<=0)p.hp=0;
  if(p.hp<=0){spitOut(f);p.hp=0;checkDead()}}
 function drawBelly(){const p=G.p,B=G.belly;x.fillStyle='#14030a';x.fillRect(0,0,W,H);
@@ -1164,6 +1201,7 @@ function update(dt){
   if(f.hp<=0)continue;
   const b=TYPES[f.type],dx=p.x-f.x,dy=p.y-f.y,d=Math.hypot(dx,dy)||1;f.flash-=dt;f.hit-=dt;f.cd-=dt;
   if(f.cap)f.budget=Math.min(f.max*f.cap*1.5,(f.budget??f.max*f.cap)+f.max*f.cap*dt);
+  if(G.stop>0&&!f.cap){f.kx=f.ky=0;continue}
   let sp=b.sp*(rule().fast||1)*Math.min(1.6,1+G.t/600),ux=dx/d,uy=dy/d;
   if(f.gold)sp*=1.2;
   if(f.noir)sp*=1.18;
@@ -1385,6 +1423,8 @@ function update(dt){
   if(g.pull||d<mag&&g.k==='xp'||G.ev==='vac'&&g.k==='xp'){g.pull=true;const s=Math.min(d,(420+G.t)*dt);g.x+=(p.x-g.x)/(d||1)*s;g.y+=(p.y-g.y)/(d||1)*s}
   if(dist(g,p)<18){g.got=true;
    if(g.k==='xp'){G.xp+=g.v*(1+.08*perk('p_xp'));snd('gem',.18,1.4)}
+   if(g.k==='star'){p.inv=Math.max(p.inv,6);say('STAR: nothing can hurt you for 6 seconds',2);snd('bell',.8,1.3)}
+   if(g.k==='clock'){G.stop=4;say('FROZEN CLOCK: enemies stop for 4 seconds',2);snd('armor',.8,.5)}
    if(g.k==='heal'){p.hp=Math.min(p.max,p.hp+p.max*.35);say('Healed',1.5);snd('rescue',.6,1)}
    if(g.k==='bomb'){say('BOOM!',1.5);G.shake=.4;snd('crash',.9,.7);for(const f of G.foes)if(dist(f,p)<600)hurtFoe(f,90)}
    if(g.k==='vac'){for(const o of G.gems)if(o.k==='xp')o.pull=true;say('All XP pulled in',1.5);snd('gem',.6,.7)}
@@ -1464,11 +1504,12 @@ function menu(){
  heroes:()=>`<div class="grid">${HEROES.map(h=>{const own=S.own.includes(h.id);return`<button class="card ${S.hero===h.id?'sel':''}" data-a="hero" data-v="${h.id}" ${own||S.shards>=h.cost?'':'disabled'}><b style="color:${h.col}">${h.name}</b><small>${h.desc}</small><span class="tag">${S.hero===h.id?'SELECTED':own?'OWNED':h.cost+' SHARDS'}</span></button>`}).join('')}</div>`,
  upgrades:()=>`<div class="grid">${Object.entries(PERKS).map(([k,v])=>{const c=cost(k),max=k==='p_life'&&perk(k)>=3;return`<button class="card" data-a="perk" data-v="${k}" ${!max&&S.shards>=c?'':'disabled'}><b>${v[0]}</b><small>${v[1]}</small><small>Level ${perk(k)}</small><span class="tag">${max?'MAXED':c+' SHARDS'}</span></button>`}).join('')}</div>`,
  quests:()=>`<div class="grid">${QUESTS.map(q=>`<div class="quest">${q.t(qTarget(q))}<br><small style="color:#ffd166">+${30+20*(S.tier[q.k]||0)} shards</small></div>`).join('')}</div>`,
+ badges:()=>`<p>${BADGES.filter(b=>(S.badges||{})[b[0]]).length} of ${BADGES.length} earned</p><div class="grid">${BADGES.map(([k,n,d,pay])=>{const got=(S.badges||{})[k];return`<div class="quest" style="${got?'border-color:#ffd166':'opacity:.45'}"><b style="color:${got?'#ffd166':'#fff'}">${n}</b><br><small>${d}<br>${got?'Earned':'+'+pay+' shards'}</small></div>`}).join('')}</div>`,
  enemies:()=>`<p>S is the most dangerous, F the least.</p><p><b style="color:#ff1f2d">NOIR trait:</b> black skin and red eyes. Faster, hits harder, and gets back up once. Every Anti has it.</p><p><b style="color:#bff4ff">DIAMOND trait:</b> a crystal shell that takes five hits to crack. It drops four times the XP.</p>${(S.devSeen||S.eterSeen?[['S+','#ffe66d',[...(S.eterSeen?[['The Eternal','#ffe66d','Break all four crystals, then hit it hard before they return']]:[]),...(S.devSeen?[['The Devourer','#ff7a1a','Run when it inhales; strike while it gags']]:[])]]]:[]).concat(TIERS).map(([t,c,list])=>`<div class="tier"><div class="rank" style="background:${c}">${t}</div><div class="grid">${list.map(([n,col,d])=>`<div class="quest"><b style="color:${col}">${n}</b><br><small>${d}</small></div>`).join('')}</div></div>`).join('')}`,
  settings:()=>sliders()+`<p class="help">Music by cynicmusic and SRG774, sounds by Kenney. All CC0.</p>`};
  ui.innerHTML=`<div class="box"><h1>ENDLESS EMBER</h1>
  <div class="stats"><span class="chip">Best <b>${fmt(S.best)}</b></span><span class="chip">Runs <b>${S.runs}</b></span><span class="chip">Shards <b>${S.shards}</b></span></div>
- <nav class="tabs">${[['play','Play'],['heroes','Heroes'],['upgrades','Upgrades'],['quests','Quests'],['enemies','Enemies'],['settings','Sound']].map(([k,n])=>`<button class="tab ${tab===k?'on':''}" data-a="tab" data-v="${k}">${n}</button>`).join('')}</nav>
+ <nav class="tabs">${[['play','Play'],['heroes','Heroes'],['upgrades','Upgrades'],['quests','Quests'],['badges','Badges'],['enemies','Enemies'],['settings','Sound']].map(([k,n])=>`<button class="tab ${tab===k?'on':''}" data-a="tab" data-v="${k}">${n}</button>`).join('')}</nav>
  ${body[tab]()}</div>`}
 const cost=k=>Math.round(PERKS[k][2]*Math.pow(1.45,perk(k)));
 function pause(){
@@ -1552,7 +1593,7 @@ function draw(){
  for(const m of G.mines){x.fillStyle='#7cf5c4';shape(m.x,m.y,7,4,G.ang*3);x.fill()}
  for(const g of G.gems){
   if(g.k==='xp'){x.fillStyle=g.v>8?'#ffd166':g.v>2?'#7cf5c4':'#4cc9f0';shape(g.x,g.y,g.v>8?8:5,4,0);x.fill()}
-  else{x.fillStyle={heal:'#ff5d8f',bomb:'#ff7b54',vac:'#b388ff',chest:'#ffd166'}[g.k];x.fillRect(g.x-9,g.y-9,18,18);x.fillStyle='#111';x.font='bold 13px sans-serif';x.textAlign='center';x.fillText({heal:'+',bomb:'B',vac:'M',chest:'★'}[g.k],g.x,g.y+5)}}
+  else{x.fillStyle={heal:'#ff5d8f',bomb:'#ff7b54',vac:'#b388ff',chest:'#ffd166',star:'#fff27a',clock:'#7df9ff'}[g.k];x.fillRect(g.x-9,g.y-9,18,18);x.fillStyle='#111';x.font='bold 13px sans-serif';x.textAlign='center';x.fillText({heal:'+',bomb:'B',vac:'M',chest:'★',star:'S',clock:'T'}[g.k],g.x,g.y+5)}}
  for(const q of G.pals||[]){x.fillStyle=`hsl(${q.hue} 90% 72%)`;shape(q.x,q.y,13,q.n,-Math.PI/2);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();
   x.fillStyle='#111';circle(q.x-4,q.y,2);x.fill();circle(q.x+4,q.y,2);x.fill();x.strokeStyle='#fff4';circle(q.x,q.y,20+Math.sin(G.ang*5)*3);x.stroke()}
  for(const b of G.bad)if(b.sq){const k=Math.max(0,1-b.fuse/b.all);x.fillStyle=`rgba(255,80,80,${.1+.35*k})`;x.fillRect(b.x-b.r,b.y-b.r,b.r*2,b.r*2);x.strokeStyle='#ff5d5d';x.lineWidth=2;x.strokeRect(b.x-b.r+1,b.y-b.r+1,b.r*2-2,b.r*2-2)}
@@ -1563,7 +1604,7 @@ function draw(){
   if(f.gold){x.shadowColor='#ffd700';x.shadowBlur=18}
   x.fillStyle=f.flash>0?'#fff':foeCol(f);
   if(f.noir){x.shadowColor='#ff1f2d';x.shadowBlur=16}
-  if(f.type==='omega')x.shadowBlur=22;
+  if(f.type==='omega')x.shadowBlur=0;
   if(f.type==='cell'){const w=f.r*(1+.08*Math.sin(G.ang*6+f.id));circle(f.x,f.y,w);x.globalAlpha=.6;x.fill();x.globalAlpha=1;x.strokeStyle=x.fillStyle;x.lineWidth=2.5;x.stroke();
    if(f.age>12){x.strokeStyle=f.wind>0&&(f.wind*14|0)%2?'#fff':'#ff4d4d';x.lineWidth=f.wind>0?5:2;circle(f.x,f.y,w+4);x.stroke()}
    for(let i=0;i<f.n;i++){const a=G.ang+i*TAU/f.n,q=f.n>1?f.r*.5:0;x.fillStyle=f.food>0?'#4cc9f0':'#0d3b2a';circle(f.x+Math.cos(a)*q,f.y+Math.sin(a)*q,3.5);x.fill()}}
@@ -1764,8 +1805,13 @@ function hud(){
 
 /* ---------- loop & boot ---------- */
 let last=performance.now();
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(mode==='play')update(dt);draw();
- music();dashBtn.hidden=mode!=='play';if(G)dashBtn.style.setProperty('--ready',1-Math.max(0,G.dashCd||0)/2.5);requestAnimationFrame(frame)}
+// the next frame is booked first, so one error can never freeze the game. A slow computer loses the glow effects
+let slow=0,lowFx=false,oops='',oopsT=0;
+function frame(now){requestAnimationFrame(frame);const gap=(now-last)/1000,dt=Math.min(.05,gap);last=now;
+ if(mode==='play'&&!lowFx){slow=gap>.04&&gap<1?slow+1:Math.max(0,slow-1);if(slow>40){lowFx=true;sharp=1;resize();Object.defineProperty(x,'shadowBlur',{configurable:true,get:()=>0,set(){}})}}
+ try{if(mode==='play'){update(dt);if(mode==='play')badgeTick(dt)}draw()}catch(e){oops=String(e.message||e).slice(0,120);oopsT=8;x.restore();x.restore();x.globalAlpha=1;x.shadowBlur=0;console.error(e)}
+ if(oopsT>0){oopsT-=dt;x.setTransform(DPR,0,0,DPR,0,0);x.fillStyle='#ff8080';x.font='13px sans-serif';x.textAlign='left';x.fillText('Error (send a screenshot): '+oops,12,H-64)}
+ music();dashBtn.hidden=mode!=='play';if(G)dashBtn.style.setProperty('--ready',1-Math.max(0,G.dashCd||0)/2.5)}
 function boot(d){
  menu();
  if(d&&d.G){G=d.G;pbtn.hidden=false;if(d.mode==='over')menu();else if(G.cards){mode='level';showCards()}else{mode='play';ui.hidden=true;pause()}}
